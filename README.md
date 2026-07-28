@@ -14,12 +14,14 @@ framework or model provider.
 
 The architecture and implementation plan are defined, and implementation is
 underway. The T01 project scaffold, T02 versioned input contract, T03 runtime
-policy, T04 reproducible dataset manifests, and T05 deterministic simulator
-domain and authentication are complete; later work packages remain in progress.
+policy, T04 reproducible dataset manifests, T05 deterministic simulator domain
+and authentication, and T06 known public UI profiles are complete; later work
+packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
 - [Dataset manifests and fingerprints](docs/dataset-manifests.md)
+- [Known public UI profiles](docs/known-ui-profiles.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 

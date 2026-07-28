@@ -1,0 +1,35 @@
+{
+  "approval_evidence": null,
+  "approval_status": "pending_independent_review",
+  "browser_validation": {
+    "current_boundary": "deterministic HTTP and DOM golden paths",
+    "real_browser_owner": "T18"
+  },
+  "inventory_version": 1,
+  "policy_id": "H01",
+  "profiles": [
+    {
+      "anonymous_public_ui": true,
+      "id": "A",
+      "interaction_archetype": "Japanese hover menu and filterable table",
+      "login_path": "/profiles/a",
+      "stable_profile_slug": "a"
+    },
+    {
+      "anonymous_public_ui": true,
+      "id": "B",
+      "interaction_archetype": "multi-page pagination and confirmation modal",
+      "login_path": "/profiles/b",
+      "stable_profile_slug": "b"
+    },
+    {
+      "anonymous_public_ui": true,
+      "id": "C",
+      "interaction_archetype": "single-page async loading and date picker",
+      "login_path": "/profiles/c",
+      "stable_profile_slug": "c"
+    }
+  ],
+  "runtime_assets": [],
+  "self_approved": false
+}
