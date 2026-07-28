@@ -513,6 +513,7 @@ class WsgiAdapter:
             for name, key in (
                 ("Authorization", "HTTP_AUTHORIZATION"),
                 ("Content-Type", "CONTENT_TYPE"),
+                ("Cookie", "HTTP_COOKIE"),
             )
             if key in environment
         )
