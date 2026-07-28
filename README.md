@@ -13,10 +13,11 @@ framework or model provider.
 ## Status
 
 The architecture and implementation plan are defined, and implementation is
-underway. The T01 project scaffold and quality baseline is complete; later work
-packages remain in progress.
+underway. The T01 project scaffold, T02 versioned input contract, and T03
+runtime policy are complete; later work packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
+- [Input contract compatibility](docs/input-contract-compatibility.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 
@@ -32,6 +33,6 @@ packages remain in progress.
 
 ## Planned quality baseline
 
-The project will follow OCRBench's Python and CI conventions: Python 3.14,
-`uv`, Hatchling, a `src/` layout, Pydantic, `argparse`, Ruff, strict Mypy,
-pytest with at least 80% total coverage, Lefthook, and GitHub Actions.
+The project follows OCRBench's Python and CI conventions: Python 3.14, `uv`,
+Hatchling, a `src/` layout, Pydantic, `argparse`, Ruff, strict Mypy, pytest
+with at least 80% total coverage, Lefthook, and GitHub Actions.

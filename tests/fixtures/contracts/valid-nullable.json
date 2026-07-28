@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "document": {
+    "customer_name": null,
+    "order_no": null,
+    "delivery_date": null,
+    "items": [
+      {
+        "part_no": null,
+        "material": null,
+        "num_pieces": null
+      }
+    ]
+  }
+}

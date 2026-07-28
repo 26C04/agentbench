@@ -30,10 +30,12 @@ agentbench = "agentbench.cli:main"
 
 [dependency-groups]
 dev = [
+  "jsonschema>=4.25,<5",
   "mypy>=1.19,<2",
   "pytest>=9,<10",
   "pytest-cov>=7,<8",
   "ruff>=0.14,<1",
+  "types-jsonschema>=4.25,<5",
 ]
 
 [tool.hatch.version]
@@ -57,6 +59,9 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
   "S101", # Assertions are the purpose of tests.
+]
+"tests/test_input_contract.py" = [
+  "RUF001", # Full-width digits are intentional strict-input regression data.
 ]
 
 [tool.mypy]
