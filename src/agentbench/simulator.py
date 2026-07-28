@@ -529,6 +529,7 @@ class DeterministicClock:
         return self._now
 
 
+SIMULATOR_PROTOCOL_VERSION: Final[int] = 1
 _ID_NAMESPACE: Final[uuid.UUID] = uuid.UUID("7ae8e764-f4b7-4af7-b589-78fbf01ccb18")
 _PASSWORD_DOMAIN: Final[bytes] = b"agentbench-simulator-password-v1\0"
 _MAX_ORDER_ITEMS: Final[int] = 3
@@ -861,6 +862,18 @@ class SimulatorService:
         """Advance scenario time explicitly."""
         with self._lock:
             return self._clock.advance(seconds)
+
+    def expire_sessions(self, capability: ControlCapability) -> datetime:
+        """Advance exactly to the latest active-session expiry boundary."""
+        with self._lock:
+            self._check_control(capability)
+            if not self._sessions:
+                return self._clock.now
+            expiry = max(session.expires_at for session in self._sessions)
+            remaining_seconds = (expiry - self._clock.now).total_seconds()
+            if remaining_seconds > 0:
+                self._clock.advance(remaining_seconds)
+            return self._clock.now
 
     def _next_id(self, namespace: str) -> str:
         index = self._id_counters.get(namespace, 0)
