@@ -26,8 +26,10 @@ or fallback tool parsing, all four T03 loop budgets, explicit usage
 availability, and redacted reproducibility provenance. T12 adds immutable model
 and prompt registries, Common/Tuned track validation, and deterministic
 candidate selection. T13 adds strict privileged state scoring and the
-deterministic failure taxonomy; other provider-specific integrations and
-remaining work packages remain in progress.
+deterministic failure taxonomy. T14 adds research-grade metrics, Wilson
+intervals, explicit generalization and resilience deltas, resource summaries,
+and reproducible paired statistical comparisons; other provider-specific
+integrations and remaining work packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
@@ -39,6 +41,7 @@ remaining work packages remain in progress.
 - [Agent and model contracts](docs/agent-model-contracts.md)
 - [Ollama adapter and bounded tool loop](docs/ollama-adapter.md)
 - [Research registries and experiment tracks](docs/research-registries.md)
+- [Metrics and statistical comparisons](docs/metrics-and-statistical-comparisons.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 
