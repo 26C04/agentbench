@@ -59,6 +59,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
   "S101", # Assertions are the purpose of tests.
+  "PLR2004", # Protocol constants are intentionally asserted literally.
 ]
 "tests/test_input_contract.py" = [
   "RUF001", # Full-width digits are intentional strict-input regression data.
