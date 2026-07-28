@@ -1,0 +1,14 @@
+extend = "pyproject.toml"
+
+[lint]
+extend-ignore = [
+  "CPY001", # The project has no finalized copyright header yet.
+  "D203",   # Conflicts with D211.
+  "D213",   # Conflicts with D212.
+]
+extend-per-file-ignores = {
+  "tests/test_import.py" = [
+    "EM101", # A literal is clearest for this test-only failure sentinel.
+    "TRY003", # The assertion explains a test contract, not an application error.
+  ],
+}
