@@ -13,11 +13,13 @@ framework or model provider.
 ## Status
 
 The architecture and implementation plan are defined, and implementation is
-underway. The T01 project scaffold, T02 versioned input contract, and T03
-runtime policy are complete; later work packages remain in progress.
+underway. The T01 project scaffold, T02 versioned input contract, T03 runtime
+policy, and T04 reproducible dataset manifests are complete; later work
+packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
+- [Dataset manifests and fingerprints](docs/dataset-manifests.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 

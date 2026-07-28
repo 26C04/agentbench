@@ -1,0 +1,2 @@
+Neutral profile A asset for deterministic public AgentBench scenarios.
+It contains no partner names, credentials, labels, or private UI details.

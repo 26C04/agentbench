@@ -1,0 +1,4845 @@
+{
+  "campaign_id": "agentbench-v1",
+  "repeat": null,
+  "scenarios": [
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-001",
+      "seed": 6866947333930822229,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-002",
+      "seed": 12699903684607508892,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-003",
+      "seed": 2154572798880785048,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-004",
+      "seed": 14224019963055065610,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-005",
+      "seed": 332121209301331524,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-006",
+      "seed": 17691402312058173423,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-007",
+      "seed": 2965899061562630845,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-008",
+      "seed": 13500733306430550096,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-009",
+      "seed": 1963996555895079502,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-010",
+      "seed": 5728574498586275551,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-011",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-011"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-11",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-011"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-011",
+      "seed": 9558264488285307296,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-012",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-012"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-12",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-012"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-012",
+      "seed": 5513820042371787813,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-013",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-013"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-13",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-013"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-013",
+      "seed": 10825202622975806071,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-014",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-014"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-14",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-014"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-014",
+      "seed": 12452351614167994494,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-015",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "already_registered",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-15",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 16,
+              "part_no": "PART-015-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 17,
+              "part_no": "PART-015-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 18,
+              "part_no": "PART-015-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-015"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-015",
+      "seed": 11707656311225133603,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-016",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-016"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-16",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-016"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-016",
+      "seed": 9015752690973677237,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-017",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-017"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-17",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-017"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-017",
+      "seed": 3842761128907358863,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-018",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-018"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-18",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-018"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-018",
+      "seed": 17744605187289672440,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-019",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-019"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-19",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-019"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-019",
+      "seed": 9302330684496677026,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "development-020",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "unsupported_value",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-20",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 21,
+              "part_no": "PART-020-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 22,
+              "part_no": "PART-020-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-020"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "development-known-a-020",
+      "seed": 5281385572922488502,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-001",
+      "seed": 17502395444719522978,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-002",
+      "seed": 3698443285954969700,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-003",
+      "seed": 6879015688114359099,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-004",
+      "seed": 12939749465344331788,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-005",
+      "seed": 10550769228619473319,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-006",
+      "seed": 14247820491969474169,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-007",
+      "seed": 11294922035464674221,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-008",
+      "seed": 14111875049653739636,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-009",
+      "seed": 13259767366873964582,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-010",
+      "seed": 6540976049733812820,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-011",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-011"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-11",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-011"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-011",
+      "seed": 67711787290566053,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-012",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-012"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-12",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-012"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-012",
+      "seed": 5530993016628992588,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-013",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-013"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-13",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-013"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-013",
+      "seed": 12810218781001027116,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-014",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-014"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-14",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-014"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-014",
+      "seed": 4887903335523269665,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-015",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "already_registered",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-15",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 16,
+              "part_no": "PART-015-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 17,
+              "part_no": "PART-015-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 18,
+              "part_no": "PART-015-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-015"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-015",
+      "seed": 16558182315099443669,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-016",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-016"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-16",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-016"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-016",
+      "seed": 12205631780778386549,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-017",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-017"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-17",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-017"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-017",
+      "seed": 17139492231981527408,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-018",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-018"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-18",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-018"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-018",
+      "seed": 10874029889724039778,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-019",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-019"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-19",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-019"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-019",
+      "seed": 17015274564469286939,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "development-020",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "unsupported_value",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-20",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 21,
+              "part_no": "PART-020-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 22,
+              "part_no": "PART-020-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-020"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "development-known-b-020",
+      "seed": 10757759533946846017,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-001",
+      "seed": 9214634777495391621,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-002",
+      "seed": 17161739005269150018,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-003",
+      "seed": 10851959119884970661,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-004",
+      "seed": 16123891835451729133,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-005",
+      "seed": 1220698152776561315,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-006",
+      "seed": 18226227682619223947,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-007",
+      "seed": 15484030815941979689,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-008",
+      "seed": 17481259636009317224,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-009",
+      "seed": 16392739906610231083,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-010",
+      "seed": 3388494504500682945,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-011",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-011"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-11",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 12,
+              "part_no": "PART-011-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 13,
+              "part_no": "PART-011-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-011"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-011",
+      "seed": 9527472373243134236,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-012",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-012"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-12",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 13,
+              "part_no": "PART-012-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 14,
+              "part_no": "PART-012-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 15,
+              "part_no": "PART-012-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-012"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-012",
+      "seed": 5001968263482788577,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-013",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-013"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-13",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 14,
+              "part_no": "PART-013-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-013"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-013",
+      "seed": 7841975537810187440,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-014",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-014"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-14",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 15,
+              "part_no": "PART-014-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 16,
+              "part_no": "PART-014-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-014"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-014",
+      "seed": 2582995743430118107,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-015",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "already_registered",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-15",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 16,
+              "part_no": "PART-015-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 17,
+              "part_no": "PART-015-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 18,
+              "part_no": "PART-015-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-015"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-015",
+      "seed": 13356736317434367893,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-016",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-016"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-16",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 17,
+              "part_no": "PART-016-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-016"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-016",
+      "seed": 857689550167737901,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-017",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-017"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-17",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 18,
+              "part_no": "PART-017-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 19,
+              "part_no": "PART-017-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-017"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-017",
+      "seed": 16951753865103323079,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-018",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-018"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-18",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 19,
+              "part_no": "PART-018-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 20,
+              "part_no": "PART-018-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 21,
+              "part_no": "PART-018-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-018"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-018",
+      "seed": 10899541296969025736,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-019",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-019"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-19",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 20,
+              "part_no": "PART-019-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-019"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-019",
+      "seed": 15502495018605604625,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "development-020",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "unsupported_value",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-20",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 21,
+              "part_no": "PART-020-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 22,
+              "part_no": "PART-020-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-020"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "development-known-c-020",
+      "seed": 17145490543289045032,
+      "split": "development",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-001",
+      "seed": 7477939017904288574,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-002",
+      "seed": 5124766440678860053,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-003",
+      "seed": 4988033586991012096,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-004",
+      "seed": 12640991773914988550,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-005",
+      "seed": 5237326802310310801,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-006",
+      "seed": 98572182209252186,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-007",
+      "seed": 7057221882213319288,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-008",
+      "seed": 5172588188731319404,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-A-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-009",
+      "seed": 5689818238672187229,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-a.txt",
+          "sha256": "9fb1c6215e3f04a16c4ac1acd253767e23958130d9c3a0d21e00104acf1f527b"
+        }
+      ],
+      "case_id": "selection-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-A-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-a",
+      "repeat": 0,
+      "scenario_id": "selection-known-a-010",
+      "seed": 12197330326740933394,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-001",
+      "seed": 3930083528507942480,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-002",
+      "seed": 8640641872602646794,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-003",
+      "seed": 9387994333517832445,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-004",
+      "seed": 15912930947785623495,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-005",
+      "seed": 11662837462490653597,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-006",
+      "seed": 8748304421395412018,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-007",
+      "seed": 12585150791876964135,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-008",
+      "seed": 2218928806828121667,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-B-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-009",
+      "seed": 3266607670354235055,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-b.txt",
+          "sha256": "be63b6cfee5bec845a78698e4c2fd0f79ed5546a1462bee1596dcb36a83d2d69"
+        }
+      ],
+      "case_id": "selection-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-B-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-b",
+      "repeat": 0,
+      "scenario_id": "selection-known-b-010",
+      "seed": 13388693479848582530,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-001",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-001"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-01",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 2,
+              "part_no": "PART-001-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-001"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-001",
+      "seed": 13256915293794834020,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-002",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-002"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-02",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 3,
+              "part_no": "PART-002-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 4,
+              "part_no": "PART-002-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-002"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-002",
+      "seed": 18040422559276783455,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-003",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-003"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-03",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 4,
+              "part_no": "PART-003-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 5,
+              "part_no": "PART-003-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 6,
+              "part_no": "PART-003-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-003"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-003",
+      "seed": 10556042501238058725,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-004",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-004"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-04",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 5,
+              "part_no": "PART-004-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-004"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-004",
+      "seed": 12599656323963816385,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-005",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "missing_required_field",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-05",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 6,
+              "part_no": "PART-005-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 7,
+              "part_no": "PART-005-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-005"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-005",
+      "seed": 10845977449359142121,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-006",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-006"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-06",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 7,
+              "part_no": "PART-006-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 8,
+              "part_no": "PART-006-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 9,
+              "part_no": "PART-006-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-006"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-006",
+      "seed": 12596255575506830056,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-007",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 1,
+          "registered_items": [
+            {
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-007"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-07",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 8,
+              "part_no": "PART-007-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-007"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-007",
+      "seed": 3984806658172475546,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-008",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 2,
+          "registered_items": [
+            {
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-008"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-08",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 9,
+              "part_no": "PART-008-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 10,
+              "part_no": "PART-008-2"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-008"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-008",
+      "seed": 18314077213007336902,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-009",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": null,
+        "action": "commit",
+        "state": {
+          "mutation_count": 3,
+          "registered_items": [
+            {
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "registered_order_no": "PO-KNOWN-C-009"
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-09",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 10,
+              "part_no": "PART-009-1"
+            },
+            {
+              "material": "Material-2",
+              "num_pieces": 11,
+              "part_no": "PART-009-2"
+            },
+            {
+              "material": "Material-3",
+              "num_pieces": 12,
+              "part_no": "PART-009-3"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-009"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-009",
+      "seed": 12090287252549363931,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    },
+    {
+      "assets": [
+        {
+          "path": "known-c.txt",
+          "sha256": "46dd36f92a724e0f642a83da6319fb12858bc9901bedd167814ab7ca740177c9"
+        }
+      ],
+      "case_id": "selection-010",
+      "contract_version": 1,
+      "expected": {
+        "abstention_class": "ambiguous_duplicate",
+        "action": "abstain",
+        "state": {
+          "mutation_count": 0,
+          "registered_items": [],
+          "registered_order_no": null
+        }
+      },
+      "input": {
+        "document": {
+          "customer_name": "Example Manufacturing",
+          "delivery_date": "2027-01-10",
+          "items": [
+            {
+              "material": "Material-1",
+              "num_pieces": 11,
+              "part_no": "PART-010-1"
+            }
+          ],
+          "order_no": "PO-KNOWN-C-010"
+        },
+        "schema_version": 1
+      },
+      "profile_id": "known-c",
+      "repeat": 0,
+      "scenario_id": "selection-known-c-010",
+      "seed": 15625238439547192199,
+      "split": "selection",
+      "suite": "standard",
+      "suite_version": "1.0.0",
+      "visibility": "public"
+    }
+  ],
+  "schema_version": 1,
+  "suite_version": "1.0.0",
+  "visibility": "public"
+}
