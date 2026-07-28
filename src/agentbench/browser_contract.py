@@ -87,6 +87,7 @@ class BrowserErrorCode(StrEnum):
     POPUP_DENIED = "browser.popup_denied"
     DIALOG_DENIED = "browser.dialog_denied"
     DOWNLOAD_DENIED = "browser.download_denied"
+    CREDENTIAL_DENIED = "browser.credential_denied"
 
 
 class BrowserEventKind(StrEnum):
