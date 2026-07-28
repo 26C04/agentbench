@@ -20,7 +20,8 @@ profile/resilience boundaries are complete. T08 adds the provider-independent,
 policy-enforced browser tool contract and adapters. T09 adds scoped opaque
 credential handles, direct secret fill, typed human-required authentication,
 and artifact redaction. T10 adds strict public agent/model contracts, version
-negotiation, complete run identity, and deterministic fake agents;
+negotiation, complete run identity, and deterministic fake agents. T13 adds
+strict privileged state scoring and the deterministic failure taxonomy; other
 provider-specific integrations and remaining work packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
