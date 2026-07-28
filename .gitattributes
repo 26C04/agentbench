@@ -1,3 +1,4 @@
 # Fingerprinted JSON and digest artifacts must have identical bytes on every OS.
 *.json text eol=lf
 *.sha256 text eol=lf
+datasets/v1/public/assets/** -text
