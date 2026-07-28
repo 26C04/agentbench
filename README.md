@@ -20,7 +20,9 @@ profile/resilience boundaries are complete. T08 adds the provider-independent,
 policy-enforced browser tool contract and adapters. T09 adds scoped opaque
 credential handles, direct secret fill, typed human-required authentication,
 and artifact redaction. T10 adds strict public agent/model contracts, version
-negotiation, complete run identity, and deterministic fake agents. T13 adds
+negotiation, complete run identity, and deterministic fake agents. T12 adds
+immutable model and prompt registries, Common/Tuned track validation, and
+deterministic candidate selection. T13 adds
 strict privileged state scoring and the deterministic failure taxonomy; other
 provider-specific integrations and remaining work packages remain in progress.
 
@@ -32,6 +34,7 @@ provider-specific integrations and remaining work packages remain in progress.
 - [Browser tool contract and adapters](docs/browser-tool-contract.md)
 - [Opaque credentials and safe authentication](docs/credential-provider.md)
 - [Agent and model contracts](docs/agent-model-contracts.md)
+- [Research registries and experiment tracks](docs/research-registries.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 
