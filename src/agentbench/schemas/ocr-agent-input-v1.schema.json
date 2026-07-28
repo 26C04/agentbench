@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "LineItem": {
+      "additionalProperties": false,
+      "description": "One OCR-extracted line item, preserving unreadable values as ``None``.",
+      "properties": {
+        "material": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Material"
+        },
+        "num_pieces": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Num Pieces"
+        },
+        "part_no": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Part No"
+        }
+      },
+      "required": [
+        "part_no",
+        "material",
+        "num_pieces"
+      ],
+      "title": "LineItem",
+      "type": "object"
+    },
+    "OrderDocument": {
+      "additionalProperties": false,
+      "description": "One OCR-extracted order document.",
+      "properties": {
+        "customer_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Customer Name"
+        },
+        "delivery_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "format": "date",
+          "title": "Delivery Date"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LineItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "order_no": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Order No"
+        }
+      },
+      "required": [
+        "customer_name",
+        "order_no",
+        "delivery_date",
+        "items"
+      ],
+      "title": "OrderDocument",
+      "type": "object"
+    }
+  },
+  "$id": "urn:agentbench:ocr-agent-input:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Version 1 envelope accepted at the OCR-to-agent boundary.",
+  "properties": {
+    "document": {
+      "$ref": "#/$defs/OrderDocument"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "document"
+  ],
+  "title": "InputEnvelopeV1",
+  "type": "object"
+}

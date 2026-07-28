@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "document": {
+    "customer_name": "Example Manufacturing",
+    "order_no": "PO-1002",
+    "delivery_date": "2028-02-29",
+    "items": []
+  }
+}

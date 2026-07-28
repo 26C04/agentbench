@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "document": {
+    "customer_name": "Example Manufacturing",
+    "order_no": "PO-1007",
+    "delivery_date": "2026-08-01",
+    "items": {
+      "part_no": "PART-001",
+      "material": "Steel",
+      "num_pieces": 10
+    }
+  }
+}

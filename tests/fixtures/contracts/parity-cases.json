@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "file": "valid-complete.json",
+      "valid": true
+    },
+    {
+      "file": "valid-nullable.json",
+      "valid": true
+    },
+    {
+      "file": "valid-empty-items.json",
+      "valid": true
+    },
+    {
+      "file": "invalid-version.json",
+      "valid": false
+    },
+    {
+      "file": "invalid-extra-field.json",
+      "valid": false
+    },
+    {
+      "file": "invalid-date.json",
+      "valid": false
+    },
+    {
+      "file": "invalid-count.json",
+      "valid": false
+    },
+    {
+      "file": "invalid-items-object.json",
+      "valid": false
+    },
+    {
+      "file": "invalid-item-scalar.json",
+      "valid": false
+    }
+  ]
+}
