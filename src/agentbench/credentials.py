@@ -99,32 +99,57 @@ _REDACTED_BINARY = "[REDACTED_BINARY]"
 _UNSERIALIZABLE = "[UNSERIALIZABLE]"
 _STRUCTURAL_SECRET_KEY_PARTS = frozenset(
     {
-        "apikey",
-        "accesstoken",
+        "api_key",
+        "access_token",
         "authorization",
-        "captcharesponse",
-        "clientsecret",
+        "captcha_response",
+        "client_secret",
         "cookie",
         "credential",
         "credentials",
-        "idtoken",
-        "mfacode",
+        "id_token",
+        "mfa_code",
         "otp",
         "passwd",
         "password",
-        "privatekey",
-        "refreshtoken",
+        "password_hint",
+        "private_key",
+        "refresh_token",
         "secret",
-        "secrethandle",
-        "secretvalue",
-        "sessiontoken",
-        "setcookie",
+        "secret_handle",
+        "secret_value",
+        "session_token",
+        "set_cookie",
         "token",
     }
 )
+_STRUCTURAL_SECRET_COMPACTS = frozenset(
+    part.replace("_", "") for part in _STRUCTURAL_SECRET_KEY_PARTS
+)
+_STRUCTURAL_SECRET_TOKENS = frozenset(
+    {
+        "authorization",
+        "captcha",
+        "cookie",
+        "credential",
+        "credentials",
+        "mfa",
+        "otp",
+        "passwd",
+        "password",
+        "secret",
+        "token",
+    }
+)
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+_KEY_SEPARATOR = re.compile(r"[^A-Za-z0-9]+")
+
 _INLINE_SECRET_ASSIGNMENT = re.compile(
-    r"(?i)\b(password|passwd|secret|token|authorization|cookie)"
-    r"\s*[:=]\s*[^\s,;]+"
+    r"(?i)(?P<key>['\"]?\b("
+    r"api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|"
+    r"id[_-]?token|session[_-]?token|set[_-]?cookie|mfa[_-]?code|"
+    r"password|passwd|secret|token|authorization|cookie"
+    r")\b['\"]?)\s*[:=]\s*[^\r\n,;}\]]*"
 )
 
 
@@ -178,11 +203,28 @@ def _require_method(owner: object, name: str) -> None:
         raise CredentialContractError
 
 
-def _is_structural_secret_key(key: str) -> bool:
+def _structural_key_tokens(key: str) -> tuple[str, ...]:
+    expanded = _CAMEL_BOUNDARY.sub("_", key)
+    return tuple(token.casefold() for token in _KEY_SEPARATOR.split(expanded) if token)
+
+
+def is_structural_secret_key(key: object) -> bool:
+    """Detect credential fields and fail closed for runtime impostors."""
+    if type(key) is not str:
+        return True
     compact = re.sub(r"[^a-z0-9]", "", key.casefold())
-    return any(
-        compact == part or compact.endswith(part)
-        for part in _STRUCTURAL_SECRET_KEY_PARTS
+    tokens = _structural_key_tokens(key)
+    return (
+        any(
+            compact == part or compact.endswith(part)
+            for part in _STRUCTURAL_SECRET_COMPACTS
+        )
+        or any(token in _STRUCTURAL_SECRET_TOKENS for token in tokens)
+        or any(
+            tuple(part.split("_")) == tokens[index : index + len(part.split("_"))]
+            for part in _STRUCTURAL_SECRET_KEY_PARTS
+            for index in range(len(tokens))
+        )
     )
 
 
@@ -1259,14 +1301,14 @@ class SecretRedactor:
         for secret in self._secret_values:
             redacted = redacted.replace(secret, _REDACTED)
         return _INLINE_SECRET_ASSIGNMENT.sub(
-            lambda match: f"{match.group(1)}={_REDACTED}",
+            lambda match: f"{match.group('key')}={_REDACTED}",
             redacted,
         )
 
     def _redact(  # noqa: C901, PLR0911
         self, value: object, *, key: str | None = None
     ) -> object:
-        if key is not None and _is_structural_secret_key(key):
+        if key is not None and is_structural_secret_key(key):
             return _REDACTED
         if value is None or isinstance(value, (bool, int)):
             return value
@@ -1356,4 +1398,5 @@ __all__ = [
     "StaticCredentialTargetRegistry",
     "classify_authentication_outcome",
     "decide_credential_fill",
+    "is_structural_secret_key",
 ]
