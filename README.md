@@ -17,8 +17,10 @@ underway. The T01 project scaffold, T02 versioned input contract, T03 runtime
 policy, T04 reproducible dataset manifests, T05 deterministic simulator domain
 and authentication, T06 known public UI profiles, and T07 private
 profile/resilience boundaries are complete. T08 adds the provider-independent,
-policy-enforced browser tool contract and adapters; later work packages remain
-in progress.
+policy-enforced browser tool contract and adapters. T10 adds strict public
+agent/model contracts, version negotiation, complete run identity, and
+deterministic fake agents; provider-specific integrations and remaining work
+packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
@@ -26,6 +28,7 @@ in progress.
 - [Known public UI profiles](docs/known-ui-profiles.md)
 - [Private profile packages and resilience](docs/profile-packages-and-resilience.md)
 - [Browser tool contract and adapters](docs/browser-tool-contract.md)
+- [Agent and model contracts](docs/agent-model-contracts.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 
