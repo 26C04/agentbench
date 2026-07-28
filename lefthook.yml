@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.py"
+      run: uv run ruff format --check {staged_files}
+    lint:
+      glob: "*.py"
+      run: uv run ruff check {staged_files}
+    typing:
+      run: uv run mypy src tests
+    unit-tests:
+      run: >-
+        uv run pytest
+        -m "not local_model and not staging and not isolation"
+        --cov=agentbench
+        --cov-report=term-missing

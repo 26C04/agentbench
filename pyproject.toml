@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentbench"
+dynamic = ["version"]
+description = "A framework-independent benchmark for browser-based EDI agents."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+authors = [
+  { name = "AgentBench contributors" },
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pydantic>=2.12,<3",
+]
+
+[project.scripts]
+agentbench = "agentbench.cli:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.19,<2",
+  "pytest>=9,<10",
+  "pytest-cov>=7,<8",
+  "ruff>=0.14,<1",
+]
+
+[tool.hatch.version]
+path = "src/agentbench/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentbench"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # Conflicts with the formatter.
+  "ISC001", # Conflicts with the formatter.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+  "S101", # Assertions are the purpose of tests.
+]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tests"]
+packages = ["agentbench"]
+show_error_codes = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+addopts = [
+  "--strict-config",
+  "--strict-markers",
+  "-ra",
+]
+testpaths = ["tests"]
+markers = [
+  "browser: tests that require a real browser runtime",
+  "local_model: tests that require a locally hosted model",
+  "staging: tests that access an explicitly authorized staging environment",
+  "isolation: tests that require the final-evaluation isolation boundary",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["agentbench"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

@@ -12,8 +12,9 @@ framework or model provider.
 
 ## Status
 
-The architecture and implementation plan are defined; implementation has not
-started yet.
+The architecture and implementation plan are defined, and implementation is
+underway. The T01 project scaffold and quality baseline is complete; later work
+packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)

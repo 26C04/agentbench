@@ -1,2 +1,15 @@
 tmp
 ref
+.coverage
+.coverage.*
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+*.egg-info/
+*.py[cod]
+build/
+coverage.xml
+dist/
+htmlcov/
