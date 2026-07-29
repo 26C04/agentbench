@@ -28,10 +28,12 @@ and prompt registries, Common/Tuned track validation, and deterministic
 candidate selection. T13 adds strict privileged state scoring and the
 deterministic failure taxonomy. T14 adds research-grade metrics, Wilson
 intervals, explicit generalization and resilience deltas, resource summaries,
-and reproducible paired statistical comparisons. T15 adds canonical results and
-traces, environment-aware redaction, anonymous aggregate
-exports, crash-safe artifacts, checkpoints, and manifest history; other
-provider-specific integrations and remaining work packages remain in progress.
+and reproducible paired statistical comparisons. T15 adds canonical results,
+traces, privacy controls, and crash-safe artifacts. T16 adds the deterministic,
+resumable episode/suite runner; T17 adds verified reports and the operator CLI;
+T18 adds cross-OS deterministic browser CI and a typed immutable qualification
+adapter; and T19 adds execution-safety, isolation, and staging boundaries. Human
+and external final-evaluation prerequisites remain pending.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
@@ -46,6 +48,7 @@ provider-specific integrations and remaining work packages remain in progress.
 - [Research registries and experiment tracks](docs/research-registries.md)
 - [Metrics and statistical comparisons](docs/metrics-and-statistical-comparisons.md)
 - [Final-evaluation isolation and staging readiness](docs/final-evaluation-isolation-and-staging.md)
+- [Deterministic browser CI and Windows runbook](docs/browser-ci.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 

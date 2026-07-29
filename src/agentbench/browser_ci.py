@@ -16,13 +16,10 @@ import sys
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from enum import StrEnum
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Final, Protocol, cast
 from urllib.parse import quote, quote_plus
-
-import playwright
 
 from agentbench.browser_contract import BrowserToolEvent
 from agentbench.ci_artifacts import (
@@ -180,20 +177,6 @@ def _file_evidence_value(value: FileEvidence) -> dict[str, JsonValue]:
         "sha256": value.sha256,
         "size_bytes": value.size_bytes,
     }
-
-
-class RunnerIntegrationStatus(StrEnum):
-    """Whether browser evidence can attach to T16's public run contract."""
-
-    AWAITING_PUBLIC_CONTRACT = "awaiting_t16_public_contract"
-
-
-class BrowserRunEvidencePort(Protocol):
-    """Port implemented after T15/T16 are merged into this branch."""
-
-    def attach_browser_ci_evidence(self, payload: Mapping[str, JsonValue]) -> None:
-        """Attach already-qualified browser evidence to one suite run."""
-        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -704,8 +687,12 @@ def compare_logical_outcomes(paths: Sequence[Path]) -> None:
 
 
 def _browser_metadata_path() -> Path:
+    try:
+        import playwright as playwright_package  # noqa: PLC0415
+    except ImportError as error:
+        raise _configuration_error("playwright is not installed") from error
     return (
-        Path(playwright.__file__).absolute().parent
+        Path(playwright_package.__file__).absolute().parent
         / "driver"
         / "package"
         / "browsers.json"
@@ -1342,7 +1329,6 @@ def run_browser_repeats(
             else hashlib.sha256(logical_documents[0]).hexdigest()
         ),
         "artifact_manifests": cast("list[JsonValue]", manifest_evidence),
-        "runner_integration": RunnerIntegrationStatus.AWAITING_PUBLIC_CONTRACT.value,
     }
     _write_exclusive_json(
         evidence_root / "browser-evidence.json",
@@ -1394,12 +1380,10 @@ __all__ = [
     "BrowserInstallationEvidence",
     "BrowserLogicalOutcome",
     "BrowserProcessResult",
-    "BrowserRunEvidencePort",
     "BrowserRuntimeLock",
     "DirectoryBrowserFailureEvidenceSink",
     "JsonScalar",
     "JsonValue",
-    "RunnerIntegrationStatus",
     "browser_subprocess_environment",
     "capture_failure_evidence_best_effort",
     "collect_installed_browser_evidence",

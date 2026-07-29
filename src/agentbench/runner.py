@@ -1734,6 +1734,46 @@ class EpisodeExecution:
         )
 
 
+def execution_outcome_class(execution: EpisodeExecution) -> OutcomeClass:
+    """Project the exact T15 outcome class used by the persisted runner."""
+    if not isinstance(execution, EpisodeExecution):
+        raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
+    if execution.disposition is ResultDisposition.PASS:
+        return OutcomeClass.SUCCESS
+    if execution.disposition is ResultDisposition.FAILURE:
+        return OutcomeClass.FAILURE
+    return OutcomeClass.INCOMPLETE
+
+
+def persisted_result_fingerprint(
+    execution: EpisodeExecution,
+    *,
+    plan_id: str,
+    suite: SuiteMode,
+    sanitizer: ArtifactSanitizer,
+    environment: Environment,
+) -> str:
+    """Return the exact result identity used by the T15-backed suite ledger."""
+    if (
+        not isinstance(execution, EpisodeExecution)
+        or not isinstance(suite, SuiteMode)
+        or not isinstance(sanitizer, ArtifactSanitizer)
+        or not isinstance(environment, Environment)
+    ):
+        raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
+    _require_sha256(plan_id)
+    safe_execution = sanitizer.sanitize_for(
+        execution.to_json_value(plan_id=plan_id, suite=suite),
+        environment=environment,
+        outcome=execution_outcome_class(execution),
+        artifact_kind=ArtifactKind.ARTIFACT,
+    )
+    return _content_digest(
+        "episode-execution",
+        safe_execution.to_json_value(),
+    )
+
+
 def _signal_for_termination(termination: EpisodeTermination) -> LifecycleSignal:
     mapping = {
         EpisodeTermination.COMPLETED: LifecycleSignal.COMPLETE,
@@ -2112,6 +2152,11 @@ class CapturedArtifact:
             self.content, (TrustedScreenshotAttachment, SanitizedPayload)
         ):
             raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
+
+
+type ArtifactProvider = Callable[
+    [PlannedEpisode, EpisodeExecution], tuple[CapturedArtifact, ...]
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -2964,26 +3009,26 @@ def load_verified_episode_executions(  # noqa: C901, PLR0915
     events_by_id = {event.record_id: event for event in snapshot.tool_events}
     if len(events_by_id) != len(snapshot.tool_events):
         raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
-    execution_artifacts = tuple(
-        artifact
-        for artifact in snapshot.artifacts
-        if _is_execution_artifact_record(artifact)
-    )
     verified: list[VerifiedEpisodeExecution] = []
     seen_sequences: set[tuple[SuiteMode, int]] = set()
     used_artifact_ids: set[str] = set()
     used_event_ids: set[str] = set()
     for episode in snapshot.episodes:
-        artifacts = tuple(
+        episode_artifacts = tuple(
             artifact
-            for artifact in execution_artifacts
+            for artifact in snapshot.artifacts
             if artifact.episode_id == episode.episode_id
         )
-        if len(artifacts) != 1:
+        artifacts = tuple(
+            artifact
+            for artifact in episode_artifacts
+            if _is_execution_artifact_record(artifact)
+        )
+        if len(artifacts) != 1 or set(episode.artifact_record_ids) != {
+            artifact.record_id for artifact in episode_artifacts
+        }:
             raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
         artifact = artifacts[0]
-        if episode.artifact_record_ids != (artifact.record_id,):
-            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
         envelope_value = store.load_verified_json_artifact(
             snapshot,
             artifact.record_id,
@@ -3098,7 +3143,7 @@ def load_verified_episode_executions(  # noqa: C901, PLR0915
             else float(invocation.budget_state.elapsed_seconds)
         )
         seen_sequences.add((suite, sequence))
-        used_artifact_ids.add(artifact.record_id)
+        used_artifact_ids.update(item.record_id for item in episode_artifacts)
         verified.append(
             VerifiedEpisodeExecution(
                 episode=episode,
@@ -3128,8 +3173,7 @@ def load_verified_episode_executions(  # noqa: C901, PLR0915
             )
         )
     if (
-        used_artifact_ids != {artifact.record_id for artifact in execution_artifacts}
-        or used_artifact_ids != {artifact.record_id for artifact in snapshot.artifacts}
+        used_artifact_ids != {artifact.record_id for artifact in snapshot.artifacts}
         or used_event_ids != set(events_by_id)
         or sum(len(episode.tool_event_record_ids) for episode in snapshot.episodes)
         != len(events_by_id)
@@ -3286,11 +3330,7 @@ class RunnerArtifactLedger:
 
     @staticmethod
     def _outcome_for(execution: EpisodeExecution) -> OutcomeClass:
-        if execution.disposition is ResultDisposition.PASS:
-            return OutcomeClass.SUCCESS
-        if execution.disposition is ResultDisposition.FAILURE:
-            return OutcomeClass.FAILURE
-        return OutcomeClass.INCOMPLETE
+        return execution_outcome_class(execution)
 
     @staticmethod
     def _storage_verdict(
@@ -4198,10 +4238,7 @@ def execute_persisted_suite(
     suite: SuiteMode,
     dependencies: ExecutionDependencies,
     ledger: RunnerArtifactLedger,
-    artifact_provider: Callable[
-        [PlannedEpisode, EpisodeExecution], tuple[CapturedArtifact, ...]
-    ]
-    | None = None,
+    artifact_provider: ArtifactProvider | None = None,
 ) -> tuple[EpisodeExecution, ...]:
     """Resume and publish each result before admitting the next episode."""
     if (
@@ -4285,6 +4322,7 @@ __all__ = [
     "AccountingIssue",
     "AgentInvocation",
     "AgentInvoker",
+    "ArtifactProvider",
     "BudgetArbitration",
     "BudgetedBrowserTool",
     "CapturedArtifact",
@@ -4323,8 +4361,10 @@ __all__ = [
     "execute_persisted_suite",
     "execute_run",
     "execute_suite",
+    "execution_outcome_class",
     "freeze_run_plan",
     "load_verified_episode_executions",
+    "persisted_result_fingerprint",
     "reconcile_results",
     "remaining_episodes",
     "suite_ledger_run_id",

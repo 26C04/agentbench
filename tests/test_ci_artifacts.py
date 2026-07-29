@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -21,6 +22,29 @@ from agentbench.ci_artifacts import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+
+def test_identity_ignores_mutable_attributes_but_tracks_reparse() -> None:
+    """Windows metadata churn cannot impersonate or invalidate one inode."""
+
+    def information(attributes: int) -> os.stat_result:
+        return cast(
+            "os.stat_result",
+            SimpleNamespace(
+                st_dev=7,
+                st_ino=11,
+                st_mode=0o100600,
+                st_file_attributes=attributes,
+            ),
+        )
+
+    archive = information(0x20)
+    not_content_indexed = information(0x10000020)
+    reparse = information(0x420)
+
+    assert artifacts._identity(archive) == artifacts._identity(not_content_indexed)
+    assert artifacts._identity(archive) != artifacts._identity(reparse)
+    assert artifacts._is_reparse(reparse)
 
 
 def test_exclusive_write_handles_short_writes_and_never_clobbers(

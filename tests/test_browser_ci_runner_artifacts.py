@@ -67,6 +67,7 @@ def test_failed_browser_run_retains_only_sanitized_junit(
     assert not (run_root / "junit.raw.xml").exists()
     assert _SECRET not in sanitized
     assert evidence["first_failure_reason"] == "test_failure"
+    assert "runner_integration" not in evidence
     manifest = json.loads((run_root / "artifact-manifest.json").read_bytes())
     assert [entry["relative_path"] for entry in manifest["entries"]] == [
         "junit.sanitized.xml"

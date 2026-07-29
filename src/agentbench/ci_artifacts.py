@@ -1,7 +1,8 @@
 """Small hardened filesystem boundary for ephemeral CI evidence.
 
-This is not a benchmark artifact store.  It only protects T18's transient
-pre-upload files until the T15 store can own browser evidence end to end.
+This is not a benchmark artifact store. It protects T18's transient
+pre-upload files; qualified evidence enters the T15 store only through the
+typed T16 artifact-provider boundary.
 """
 # ruff: noqa: C901, PLR0912, PLR0915, PTH100, TRY300
 
@@ -60,7 +61,7 @@ def _identity(info: os.stat_result) -> FileIdentity:
         info.st_dev,
         info.st_ino,
         stat.S_IFMT(info.st_mode),
-        getattr(info, "st_file_attributes", 0),
+        getattr(info, "st_file_attributes", 0) & _FILE_ATTRIBUTE_REPARSE_POINT,
     )
 
 

@@ -14,6 +14,11 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Protocol, cast
 
 from agentbench.artifact_core import ArtifactError, ArtifactErrorCode
+from agentbench.browser_ci import BrowserCiConfigurationError
+from agentbench.browser_qualification import (
+    BrowserCiQualificationLink,
+    load_browser_ci_qualification,
+)
 from agentbench.execution_safety import (
     AgentProcessController,
     ExecutionSafetyError,
@@ -45,6 +50,7 @@ from agentbench.operator_cli import (
 )
 from agentbench.policy import CommitPolicy, Environment
 from agentbench.reporting import (
+    BrowserQualificationProvenance,
     EpisodePairingCoordinate,
     ReportContext,
     ReportDocument,
@@ -65,6 +71,7 @@ from agentbench.results import (
     VerifiedArtifactSnapshot,
 )
 from agentbench.runner import (
+    ArtifactProvider,
     ExecutionDependencies,
     FrozenRunPlan,
     RunnerArtifactLedger,
@@ -464,9 +471,10 @@ def _measurement(
     )
 
 
-def _build_report(  # noqa: C901, PLR0915
+def _build_report(  # noqa: C901, PLR0912, PLR0915
     snapshot: VerifiedArtifactSnapshot,
     executions: tuple[VerifiedEpisodeExecution, ...],
+    browser_qualification: BrowserCiQualificationLink | None = None,
 ) -> ReportDocument:
     run = snapshot.run
     if run is None or not snapshot.checkpoints:
@@ -530,6 +538,11 @@ def _build_report(  # noqa: C901, PLR0915
         raise _invalid()
     simulator_id, simulator_version = _component(provenance["simulator"])
     browser_id, browser_version = _component(provenance["browser"])
+    if (
+        browser_qualification is not None
+        and browser_qualification.browser_version != browser_version
+    ):
+        raise _invalid()
     policy_id, policy_version = _component(provenance["policy"])
     source_commit = _string(provenance["source_commit"])
     if (
@@ -628,6 +641,15 @@ def _build_report(  # noqa: C901, PLR0915
             policy_version=policy_version,
             source_commit=source_commit,
             limitations=measurement_availability.limitations,
+            browser_qualification=(
+                None
+                if browser_qualification is None
+                else BrowserQualificationProvenance(
+                    evidence_sha256=browser_qualification.evidence_sha256,
+                    platform=browser_qualification.platform,
+                    completed_runs=browser_qualification.completed_runs,
+                )
+            ),
         ),
         metrics=metrics,
         episode_records=materialized,
@@ -646,9 +668,16 @@ class ArtifactReportLoader(ReportLoader):
         try:
             store, snapshot = _open_verified_store(path)
             executions = load_verified_episode_executions(store, snapshot)
-            return _build_report(snapshot, executions)
+            browser_qualification = load_browser_ci_qualification(
+                store,
+                snapshot,
+                executions,
+            )
+            return _build_report(snapshot, executions, browser_qualification)
         except ReportError:
             raise
+        except BrowserCiConfigurationError:
+            raise _invalid() from None
         except ArtifactError as error:
             raise _artifact_failure((error,)) from None
         except RunnerError, MetricsError, TypeError, ValueError:
@@ -666,6 +695,7 @@ class RunnerExecutionBundle:
     sanitizer: ArtifactSanitizer
     safety: RunnerSafetyControls = dataclass_field(default_factory=RunnerSafetyControls)
     process_controller: AgentProcessController | None = None
+    artifact_provider: ArtifactProvider | None = None
 
     def __post_init__(self) -> None:
         """Bind process safety to the exact invoker that executes the agent."""
@@ -675,6 +705,10 @@ class RunnerExecutionBundle:
             or not isinstance(self.suite, SuiteMode)
             or type(self.dependencies) is not ExecutionDependencies
             or not isinstance(self.sanitizer, ArtifactSanitizer)
+            or (
+                self.artifact_provider is not None
+                and not callable(self.artifact_provider)
+            )
             or not isinstance(self.safety, RunnerSafetyControls)
             or self.parent_run.run_id != self.plan.run_id
             or self.parent_run.campaign_id != self.plan.campaign_id
@@ -902,6 +936,7 @@ class RunnerExecutionService(ExecutionService):
                 suite=bundle.suite,
                 dependencies=bundle.dependencies,
                 ledger=ledger,
+                artifact_provider=bundle.artifact_provider,
             )
             snapshot_result = store.load_latest_verified_snapshot()
         except ReportError:

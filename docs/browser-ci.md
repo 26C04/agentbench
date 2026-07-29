@@ -79,16 +79,15 @@ verified per-run artifact-manifest identities. The parity job downloads Ubuntu
 and Windows evidence and compares canonical logical outcomes. Paths, timings,
 and platform strings are not pass criteria.
 
-This branch deliberately keeps an ephemeral T18 boundary until the public T15/
-T16 artifact APIs are integrated. It accepts only canonical ordinary
-directories and, for CI artifacts, single-link ordinary files. Installed
+The transient upload boundary accepts only canonical ordinary directories and,
+for CI artifacts, single-link ordinary files. It remains separate from benchmark
+storage: it is neither a suite runner nor an artifact store. Installed
 dependency metadata may be hardlinked by the package cache; that narrow reader
 still rejects symlink/junction/reparse components and derives parsing plus
 digest only from one bounded, double-read descriptor snapshot. Artifact paths
 reject hardlinks. All boundaries bound every read/write, double-read or
-double-hash inputs,
-publishes with exclusive no-clobber semantics, and deletes only an exact inode
-it owns. It is not a second benchmark runner or artifact store.
+double-hash inputs, publishes with exclusive no-clobber semantics, and deletes
+only an exact inode it owns.
 
 Failure evidence crosses `BrowserFailureEvidenceSink`. Traces contain only T08
 safe event fields. Before any screenshot or trace publication that depends on
@@ -105,10 +104,25 @@ artifact manifests, sanitized traces, masked screenshots, and status-only
 sanitized JUnit. Raw JUnit is deleted after sanitization and is absent from
 upload paths.
 
-T15's concrete immutable-store adapter can implement the evidence protocol
-after its public names merge. T16 integration remains explicitly
-`awaiting_t16_public_contract`; T18 does not create a temporary suite runner or
-store.
+Successful evidence now crosses the concrete merged contracts. The strict
+`BrowserCiEvidence` parser accepts only a complete run with the exact 21 logical
+outcomes, producer-side byte bounds, no failures or process leak, and no unknown
+fields. `BrowserCiArtifactProvider.bind` then requires a benchmark-only, public,
+non-final T16 suite whose frozen browser and dependency fingerprints equal the
+evidence. It attaches one sanitized JSON `CapturedArtifact` to one explicitly
+selected episode/result through `RunnerExecutionBundle.artifact_provider` and
+the existing `execute_persisted_suite` path. T15 remains the sole immutable
+store; capture errors retain T16's `ARTIFACT_CAPTURE_FAILED` fail-stop behavior.
+
+T17 report loading first verifies the complete T15 graph and T16 execution
+envelopes, then strictly validates every artifact that claims the browser
+qualification kind. The selected suite, plan, episode, result fingerprint, browser
+lock, dependency lock, and launched Chromium version must agree. Private reports
+and shared summaries expose only the qualification evidence hash, platform, and
+completed-run count; store record IDs and episode/result join keys stay internal.
+Failure-side traces and masked screenshots remain in the hardened CI upload sink:
+they are never converted into forged T15 screenshot capabilities, whose ownership
+remains with `ControllerScreenshotSource`.
 
 ## Protected holdout job and human gates
 
@@ -131,6 +145,8 @@ does not claim durable deletion on a self-hosted runner. A future self-hosted
 campaign must add an administrator-owned teardown control before use.
 
 H01 is not approved here: a human must review browser fidelity and the external
-profiles. H06 is also pending: the second OS job is configured and locally
-testable, but a human must approve/run the campaign and retain its artifacts
-for the required period.
+profiles. H02 and H03 remain pending for the final two-account ACL campaign; H04
+and H05 remain pending for authorized staging access and bounded mutation approval.
+H06 is also pending: the second OS job is configured and locally testable, but a
+human must approve/run the campaign and retain its artifacts for the required
+period. None of these human or external prerequisites is self-approved by CI.
