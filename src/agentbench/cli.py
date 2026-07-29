@@ -29,6 +29,12 @@ from agentbench.operator_cli import (
     handle_operator_command,
 )
 from agentbench.operator_services import default_operator_service
+from agentbench.isolation import (
+    IsolationError,
+    IsolationReasonCode,
+    load_isolation_configuration_file,
+    verify_effective_access,
+)
 from agentbench.research_cli import (
     add_research_registry_parsers,
     handle_research_registry_command,
@@ -119,6 +125,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print the content fingerprint of one valid public manifest.",
     )
     _add_dataset_input_arguments(fingerprint_parser)
+    isolation_parser = commands.add_parser(
+        "isolation",
+        help="Independently verify final-run isolation controls.",
+    )
+    isolation_commands = isolation_parser.add_subparsers(
+        dest="isolation_command",
+        required=True,
+    )
+    verify_acl_parser = isolation_commands.add_parser(
+        "verify-acl",
+        help="Read effective NTFS access without changing any ACL.",
+    )
+    verify_acl_parser.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Private local isolation configuration JSON.",
+    )
+    verify_acl_parser.add_argument(
+        "--accesschk",
+        required=True,
+        help="Path to a pre-installed Sysinternals AccessChk executable.",
+    )
+    verify_acl_parser.add_argument(
+        "--accesschk-sha256",
+        required=True,
+        help="Pinned SHA-256 of the approved AccessChk executable.",
+    )
     add_research_registry_parsers(commands)
     add_operator_parsers(commands)
     return parser
@@ -146,6 +180,8 @@ def main(  # noqa: PLR0913
         )
     if arguments.command == "dataset":
         return _dataset_command(arguments, stdout=output, stderr=errors)
+    if arguments.command == "isolation":
+        return _isolation_command(arguments, stdout=output, stderr=errors)
     if arguments.command in {"model", "prompt"}:
         return handle_research_registry_command(
             arguments,
@@ -170,6 +206,42 @@ def main(  # noqa: PLR0913
             stdout=output,
         )
     return 0
+
+
+def _isolation_command(
+    arguments: argparse.Namespace,
+    *,
+    stdout: TextIO,
+    stderr: TextIO,
+) -> int:
+    try:
+        configuration = load_isolation_configuration_file(arguments.config)
+        report = verify_effective_access(
+            configuration,
+            accesschk_executable=str(arguments.accesschk),
+            accesschk_sha256=str(arguments.accesschk_sha256),
+        )
+    except OSError, UnicodeError:
+        stderr.write("agentbench: isolation configuration could not be accessed\n")
+        return _INPUT_READ_FAILED
+    except IsolationError as error:
+        _write_json(
+            {
+                "error": error.reason_code.value,
+                "passed": False,
+                "schema_version": 1,
+            },
+            stdout,
+        )
+        if error.reason_code in {
+            IsolationReasonCode.ACCESSCHK_NOT_AVAILABLE,
+            IsolationReasonCode.ACCESSCHK_FAILED,
+            IsolationReasonCode.INVALID_ACCESSCHK_OUTPUT,
+        }:
+            return _INPUT_READ_FAILED
+        return _VALIDATION_FAILED
+    _write_json(report.to_safe_dict(), stdout)
+    return 0 if report.passed else _VALIDATION_FAILED
 
 
 def _add_dataset_input_arguments(parser: argparse.ArgumentParser) -> None:
