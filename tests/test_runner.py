@@ -10,12 +10,14 @@ import threading
 import time
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 import agentbench.browser_contract as browser_contract_module
+import agentbench.operator_services as operator_services_module
 import agentbench.runner as runner_module
 from agentbench.agent_contract import (
     AGENT_CONTRACT_VERSION,
@@ -26,6 +28,7 @@ from agentbench.agent_contract import (
     AgentRunResult,
     AllowedToolSet,
     CompletedOutcome,
+    EpisodeBudget,
     EpisodeContext,
     PrivilegedEpisodeDefinition,
     PublicPrompt,
@@ -48,6 +51,7 @@ from agentbench.browser_contract import (
     NavigateRequest,
     NavigationResult,
 )
+from agentbench.cli import main as cli_main
 from agentbench.dataset import Scenario, load_manifest
 from agentbench.fake_agents import (
     AbstainingFakeAgent,
@@ -56,6 +60,11 @@ from agentbench.fake_agents import (
     KnownBadFakeAgent,
     LoopingFakeAgent,
     PerfectFakeAgent,
+)
+from agentbench.operator_services import (
+    ArtifactReportLoader,
+    RunnerExecutionBundle,
+    default_operator_service,
 )
 from agentbench.oracle import (
     OracleAction,
@@ -73,8 +82,25 @@ from agentbench.policy import (
     RuntimeConfiguration,
     resolve_runtime_policy,
 )
-from agentbench.registry_storage import content_id
-from agentbench.research_tracks import ResearchTrack, RunDefinition
+from agentbench.registry_storage import canonical_bytes, content_id
+from agentbench.reporting import (
+    ReportError,
+    ReportIssueCode,
+    build_selection_decision,
+    render_json,
+)
+from agentbench.research_tracks import (
+    CandidateResultRecord,
+    DatasetSplit,
+    ExperimentCandidate,
+    ExperimentManifest,
+    MetricDirection,
+    MetricValue,
+    ResearchTrack,
+    RunDefinition,
+    SelectionCriterion,
+    SelectionRule,
+)
 from agentbench.resilience import SuiteMode, derive_resilience_plan
 from agentbench.results import (
     ArtifactError,
@@ -89,6 +115,8 @@ from agentbench.results import (
     FaultPoint,
     OutcomeClass,
     RunRecord,
+    ToolEventRecord,
+    VerifiedArtifactSnapshot,
 )
 from agentbench.runner import (
     AccountingIssue,
@@ -127,6 +155,7 @@ from agentbench.runner import (
     execute_persisted_suite,
     execute_suite,
     freeze_run_plan,
+    load_verified_episode_executions,
     reconcile_results,
     remaining_episodes,
     suite_ledger_run_id,
@@ -3570,3 +3599,500 @@ def test_suite_run_snapshot_contains_offline_reporting_provenance(  # noqa: PLR0
     execution = envelope["execution"]
     assert isinstance(execution, dict)
     assert execution["invocation"] is None
+
+
+def _operator_parent(
+    plan: FrozenRunPlan,
+    *,
+    candidate_id: str,
+) -> tuple[RunRecord, ArtifactSanitizer]:
+    """Build complete report provenance for a real operator execution."""
+    planned = suite_run_plan(plan, SuiteMode.STANDARD).episodes[0]
+    metadata = execute_agent(
+        AbstainingFakeAgent(),
+        context=planned.spec.context,
+        browser=FakeBrowser(),
+    ).metadata
+    metadata_payload = cast(
+        "dict[str, JsonValue]",
+        json.loads(metadata.to_json()),
+    )
+    definition_body: dict[str, JsonValue] = {
+        "budget_id": "3" * 64,
+        "budget_schema_version": 1,
+        "candidate_id": candidate_id,
+        "dataset_fingerprint": plan.fingerprints.dataset,
+        "dataset_schema_version": 1,
+        "generation_settings_fingerprint": metadata.generation_settings.fingerprint,
+        "model_registration_id": "1" * 64,
+        "model_registration_schema_version": 1,
+        "prompt_version_id": "2" * 64,
+        "prompt_version_schema_version": 1,
+        "schema_version": 1,
+        "tool_contract_version": BROWSER_TOOL_CONTRACT_VERSION.serialized,
+        "track": ResearchTrack.COMMON_PROMPT.value,
+        "track_manifest_id": "4" * 64,
+        "track_manifest_schema_version": 1,
+    }
+    run_definition = RunDefinition(
+        candidate_id=candidate_id,
+        model_registration_id="1" * 64,
+        model_registration_schema_version=1,
+        generation_settings_fingerprint=metadata.generation_settings.fingerprint,
+        prompt_version_id="2" * 64,
+        prompt_version_schema_version=1,
+        tool_contract_version=BROWSER_TOOL_CONTRACT_VERSION,
+        budget_id="3" * 64,
+        budget_schema_version=1,
+        dataset_fingerprint=plan.fingerprints.dataset,
+        dataset_schema_version=1,
+        track=ResearchTrack.COMMON_PROMPT,
+        track_manifest_id="4" * 64,
+        track_manifest_schema_version=1,
+        definition_id=content_id(
+            "run-definition",
+            cast("JsonValue", definition_body),
+        ),
+    )
+    report_provenance: dict[str, JsonValue] = {
+        "browser": {"id": "t08-browser", "version": "1.0.0"},
+        "fingerprints": plan.fingerprints.to_json_value(),
+        "optional_measurements": [
+            {
+                "available": False,
+                "measurement": "retries",
+                "reason_code": "runner_does_not_retry",
+            },
+            {
+                "available": False,
+                "measurement": "steps",
+                "reason_code": "not_recorded",
+            },
+            {
+                "available": False,
+                "measurement": "token_usage",
+                "reason_code": "provider_not_reported",
+            },
+        ],
+        "policy": {"id": "t03-runtime-policy", "version": "1.0.0"},
+        "simulator": {"id": "t07-known-ui", "version": "1.0.0"},
+        "source_commit": plan.fingerprints.source_commit,
+    }
+    sanitizer = ArtifactSanitizer(credential_sentinels=("credential-secret",))
+    configuration = sanitizer.sanitize(
+        {
+            "agent_run_metadata": metadata_payload,
+            "report_provenance": report_provenance,
+            "run_definition": run_definition.to_json_value(),
+        },
+        redact_business=False,
+    )
+    return (
+        RunRecord.create(
+            run_id=plan.run_id,
+            campaign_id=plan.campaign_id,
+            environment=Environment.BENCHMARK,
+            started_at=LEDGER_STARTED,
+            effective_configuration=configuration,
+        ),
+        sanitizer,
+    )
+
+
+@dataclass(slots=True)
+class _OperatorProvider:
+    plan: FrozenRunPlan
+    parent: RunRecord
+    sanitizer: ArtifactSanitizer
+    probe_calls: int = 0
+    load_calls: int = 0
+
+    def probe(self, config: Path, environment: Environment) -> None:
+        assert config.is_file()
+        assert environment is Environment.BENCHMARK
+        self.probe_calls += 1
+
+    def load(
+        self,
+        plan: Path,
+        environment: Environment,
+    ) -> RunnerExecutionBundle:
+        assert plan.is_file()
+        assert environment is Environment.BENCHMARK
+        self.load_calls += 1
+        return RunnerExecutionBundle(
+            parent_run=self.parent,
+            plan=self.plan,
+            suite=SuiteMode.STANDARD,
+            dependencies=ExecutionDependencies(
+                AbstainingFakeAgent(),
+                StaticInvoker(AgentInvocation(None, True, BudgetState())),
+                cast("EpisodeRuntime", Runtime(FakeBrowser())),
+            ),
+            sanitizer=self.sanitizer,
+        )
+
+
+def test_default_operator_service_real_runner_store_cli_end_to_end(  # noqa: PLR0915
+    tmp_path: Path,
+) -> None:
+    """Exercise T16 -> T15 -> report/export/compare/select through the real CLI."""
+    plans = (
+        _single_suite_plan(
+            "episode-operator",
+            run_id="run-operator-left",
+            campaign_id="private-campaign-operator",
+        ),
+        _single_suite_plan(
+            "episode-operator",
+            run_id="run-operator-right",
+            campaign_id="private-campaign-operator",
+        ),
+    )
+    roots: list[Path] = []
+    services = []
+    for index, plan in enumerate(plans):
+        parent, sanitizer = _operator_parent(
+            plan,
+            candidate_id=f"private-candidate-{index}",
+        )
+        provider = _OperatorProvider(plan, parent, sanitizer)
+        service = default_operator_service(
+            process_environment={"AGENTBENCH_CAMPAIGN_KEY_HEX": "a" * 64},
+            execution_provider=provider,
+        )
+        plan_path = tmp_path / f"plan-{index}.json"
+        plan_path.write_text("{}", encoding="utf-8")
+        output_root = tmp_path / f"operator-output-{index}"
+        stdout = StringIO()
+        assert (
+            cli_main(
+                [
+                    "run",
+                    "--plan",
+                    str(plan_path),
+                    "--output-root",
+                    str(output_root),
+                ],
+                stdout=stdout,
+                operator_service=service,
+            )
+            == 0
+        )
+        run_value = json.loads(stdout.getvalue())
+        assert run_value["executed_episodes"] == 1
+        assert provider.load_calls == 1
+        suite_run = create_suite_run_record(
+            parent_run=parent,
+            plan=plan,
+            suite=SuiteMode.STANDARD,
+            sanitizer=sanitizer,
+        )
+        roots.append(
+            ArtifactOutputConfig.for_run(
+                run=suite_run,
+                environment=Environment.BENCHMARK,
+                base_root=output_root,
+            ).root
+        )
+        services.append(service)
+
+    stdout = StringIO()
+    assert (
+        cli_main(
+            ["report", str(roots[0])],
+            stdout=stdout,
+            operator_service=services[0],
+        )
+        == 0
+    )
+    report_text = stdout.getvalue()
+    report_value = json.loads(report_text)
+    assert report_value["context"]["simulator"] == {
+        "id": "t07-known-ui",
+        "version": "1.0.0",
+    }
+    assert report_value["context"]["browser"] == {
+        "name": "t08-browser",
+        "version": "1.0.0",
+    }
+    assert report_value["context"]["source_commit"] == "a" * 40
+    assert report_value["total_records"] == 1
+    report_track = report_value["tracks"][0]
+    assert report_track["track"] == ResearchTrack.COMMON_PROMPT.value
+    report_blob = json.dumps(report_track, sort_keys=True)
+    for required in (
+        "fake-abstaining",
+        "candidate",
+        "contracts",
+        "prompt",
+    ):
+        assert required in report_blob
+    assert ArtifactReportLoader().load_report(roots[0]).episode_records
+    repeated = StringIO()
+    assert (
+        cli_main(
+            ["report", str(roots[0])],
+            stdout=repeated,
+            operator_service=services[0],
+        )
+        == 0
+    )
+    assert repeated.getvalue() == report_text
+
+    store, snapshot = operator_services_module._open_verified_store(  # noqa: SLF001
+        roots[0]
+    )
+    executions = load_verified_episode_executions(store, snapshot)
+    with pytest.raises(ReportError) as metadata_mismatch:
+        operator_services_module._build_report(  # noqa: SLF001
+            snapshot,
+            (replace(executions[0], run_metadata_json="{}"),),
+        )
+    assert metadata_mismatch.value.reason_code is ReportIssueCode.INVALID_INPUT
+
+    suite_record = snapshot.run
+    assert suite_record is not None
+    corrupt_configuration = cast(
+        "dict[str, JsonValue]",
+        suite_record.effective_configuration.to_json_value(),
+    )
+    corrupt_configuration["parent_run_record_id"] = "f" * 64
+    corrupt_suite_record = RunRecord.create(
+        run_id=suite_record.run_id,
+        campaign_id=suite_record.campaign_id,
+        environment=suite_record.environment,
+        started_at=suite_record.started_at,
+        effective_configuration=ArtifactSanitizer(credential_sentinels=()).sanitize(
+            corrupt_configuration,
+            redact_business=False,
+        ),
+    )
+    with pytest.raises(ReportError) as parent_mismatch:
+        operator_services_module._build_report(  # noqa: SLF001
+            _unsafe_snapshot_projection(snapshot, run=corrupt_suite_record),
+            executions,
+        )
+    assert parent_mismatch.value.reason_code is ReportIssueCode.INVALID_INPUT
+
+    exported = StringIO()
+    assert (
+        cli_main(
+            ["export-summary", str(roots[0])],
+            stdout=exported,
+            operator_service=services[0],
+        )
+        == 0
+    )
+    export_value = json.loads(exported.getvalue())
+    assert export_value["shared"] is True
+    assert "private-campaign-operator" not in exported.getvalue()
+    assert "private-candidate-0" not in exported.getvalue()
+    assert "episode-operator" not in exported.getvalue()
+
+    compared = StringIO()
+    assert (
+        cli_main(
+            ["compare-runs", str(roots[0]), str(roots[1])],
+            stdout=compared,
+            operator_service=services[0],
+        )
+        == 0
+    )
+    comparison = json.loads(compared.getvalue())
+    inference = comparison["paired_inference"]
+    assert inference["availability"] == "available"
+    resources = inference["resource_deltas_left_minus_right"]
+    assert set(resources) == {
+        "latency_seconds",
+        "retries",
+        "steps",
+        "token_usage",
+        "tool_calls",
+    }
+    assert resources["steps"]["reason"] == "derived_measurement_not_inferential"
+    assert resources["retries"]["reason"] == "derived_measurement_not_inferential"
+    assert resources["token_usage"]["reason"] == "provider_not_reported"
+
+    manifest = ExperimentManifest.create(
+        experiment_id="operator-selection",
+        track=ResearchTrack.COMMON_PROMPT,
+        common_prompt_id="5" * 64,
+        tool_contract_version=BROWSER_TOOL_CONTRACT_VERSION,
+        budget=EpisodeBudget(20, 120.0, 3, 3),
+        dataset_fingerprint="6" * 64,
+        evaluation_split=DatasetSplit.SELECTION,
+        candidates=(
+            ExperimentCandidate("alpha", "7" * 64),
+            ExperimentCandidate("beta", "8" * 64),
+        ),
+    )
+    records = tuple(
+        CandidateResultRecord(
+            candidate_id=candidate_id,
+            track=manifest.track,
+            experiment_manifest_id=manifest.manifest_id,
+            run_definition_id=run_id,
+            dataset_fingerprint=manifest.dataset_fingerprint,
+            metrics=(
+                MetricValue("latency", latency),
+                MetricValue("strict_pass", 0.8),
+            ),
+        )
+        for candidate_id, run_id, latency in (
+            ("alpha", "9" * 64, 10.0),
+            ("beta", "b" * 64, 8.0),
+        )
+    )
+    rule = SelectionRule(
+        SelectionCriterion("strict_pass", MetricDirection.HIGHER_IS_BETTER),
+        (SelectionCriterion("latency", MetricDirection.LOWER_IS_BETTER),),
+    )
+    manifest_path = tmp_path / "selection-manifest.json"
+    records_path = tmp_path / "selection-records.json"
+    rule_path = tmp_path / "selection-rule.json"
+    manifest_path.write_bytes(manifest.canonical_bytes())
+    records_path.write_bytes(
+        canonical_bytes(
+            cast(
+                "JsonValue",
+                {
+                    "records": [record.to_json_value() for record in records],
+                    "schema_version": 1,
+                },
+            )
+        )
+    )
+    rule_path.write_bytes(
+        canonical_bytes(
+            cast(
+                "JsonValue",
+                {
+                    "criteria": [
+                        criterion.to_json_value() for criterion in rule.criteria
+                    ],
+                    "rule_id": rule.rule_id,
+                    "schema_version": 1,
+                },
+            )
+        )
+    )
+    loaded_manifest = services[0].selection_loader.load_manifest(manifest_path)
+    loaded_records = services[0].selection_loader.load_records(records_path)
+    loaded_rule = services[0].selection_loader.load_rule(rule_path)
+    assert render_json(
+        build_selection_decision(loaded_manifest, loaded_records, loaded_rule)
+    )
+    selected = StringIO()
+    selection_exit = cli_main(
+        [
+            "select",
+            "pick-best",
+            "--manifest",
+            str(manifest_path),
+            "--results",
+            str(records_path),
+            "--rule",
+            str(rule_path),
+        ],
+        stdout=selected,
+        operator_service=services[0],
+    )
+    assert selection_exit == 0, selected.getvalue()
+    assert (
+        json.loads(selected.getvalue())["decision"]["selected_candidate_id"] == "beta"
+    )
+
+
+def _unsafe_snapshot_projection(
+    snapshot: VerifiedArtifactSnapshot,
+    *,
+    run: RunRecord | None = None,
+    episodes: tuple[EpisodeRecord, ...] | None = None,
+    tool_events: tuple[ToolEventRecord, ...] | None = None,
+) -> VerifiedArtifactSnapshot:
+    """Forge only the public value shape to test the reader's own checks."""
+    forged = object.__new__(VerifiedArtifactSnapshot)
+    for name, value in (
+        ("manifest", snapshot.manifest),
+        ("run", snapshot.run if run is None else run),
+        ("episodes", snapshot.episodes if episodes is None else episodes),
+        ("tool_events", snapshot.tool_events if tool_events is None else tool_events),
+        ("artifacts", snapshot.artifacts),
+        ("checkpoints", snapshot.checkpoints),
+        ("summaries", snapshot.summaries),
+        ("graph_verified", True),
+    ):
+        object.__setattr__(forged, name, value)
+    return forged
+
+
+def test_verified_execution_reader_rejects_unconsumed_and_tampered_graph(
+    tmp_path: Path,
+) -> None:
+    """Fail closed on artifact membership, unused events, and terminal metrics."""
+    plan = _single_suite_plan(
+        "episode-reader-tamper",
+        run_id="run-reader-tamper",
+    )
+    ledger, store, _, _, _ = _ledger(tmp_path, plan)
+    execute_persisted_suite(
+        plan,
+        suite=SuiteMode.STANDARD,
+        dependencies=ExecutionDependencies(
+            AbstainingFakeAgent(),
+            StaticInvoker(AgentInvocation(None, True, BudgetState())),
+            cast("EpisodeRuntime", Runtime(FakeBrowser())),
+        ),
+        ledger=ledger,
+    )
+    snapshot = store.load_latest_verified_snapshot()
+    assert len(load_verified_episode_executions(store, snapshot)) == 1
+    episode_record = snapshot.episodes[0]
+
+    missing_membership = EpisodeRecord.create(
+        run_id=episode_record.run_id,
+        episode_id=episode_record.episode_id,
+        outcome=episode_record.outcome,
+        completed_at=episode_record.completed_at,
+        verdict=episode_record.verdict.to_oracle_verdict(),
+        tool_event_record_ids=episode_record.tool_event_record_ids,
+        artifact_record_ids=(),
+    )
+    extra_event = ToolEventRecord.create(
+        run_id=episode_record.run_id,
+        episode_id=episode_record.episode_id,
+        occurred_at=episode_record.completed_at,
+        event=BrowserToolEvent(
+            sequence=1,
+            kind=BrowserEventKind.POLICY_DENIED,
+            action=BrowserAction.NAVIGATE,
+            action_signature=f"navigate:{'a' * 64}",
+            detail_code=BrowserErrorCode.ADAPTER_FAILURE.value,
+        ),
+    )
+    stored_verdict = episode_record.verdict.to_oracle_verdict()
+    tampered_verdict = replace(
+        stored_verdict,
+        primary_category=TerminalCategory.ADAPTER_MODEL_FAILURE,
+        secondary_tags=(SecondaryTag.MODEL_FAILURE,),
+    )
+    invalid_projection = EpisodeRecord.create(
+        run_id=episode_record.run_id,
+        episode_id=episode_record.episode_id,
+        outcome=episode_record.outcome,
+        completed_at=episode_record.completed_at,
+        verdict=tampered_verdict,
+        tool_event_record_ids=episode_record.tool_event_record_ids,
+        artifact_record_ids=episode_record.artifact_record_ids,
+    )
+
+    forged_snapshots = (
+        _unsafe_snapshot_projection(snapshot, episodes=(missing_membership,)),
+        _unsafe_snapshot_projection(snapshot, tool_events=(extra_event,)),
+        _unsafe_snapshot_projection(snapshot, episodes=(invalid_projection,)),
+    )
+    for forged in forged_snapshots:
+        with pytest.raises(RunnerError) as raised:
+            load_verified_episode_executions(store, forged)
+        assert raised.value.reason_code is RunnerIssueCode.ACCOUNTING_MISMATCH

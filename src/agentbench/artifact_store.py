@@ -2133,6 +2133,48 @@ class ArtifactStore:
             _marker=_VERIFIED_SNAPSHOT_MARKER,
         )
 
+    @classmethod
+    def open_latest_verified(
+        cls,
+        *,
+        root: Path,
+        sanitizer: ArtifactSanitizer,
+        source_root: Path | None = None,
+        debug: bool = False,
+    ) -> tuple[ArtifactStore, VerifiedArtifactSnapshot]:
+        """Discover a non-production ledger environment, then fully verify it."""
+        if not isinstance(root, Path) or not isinstance(sanitizer, ArtifactSanitizer):
+            raise ArtifactError(ArtifactErrorCode.INVALID_CONTRACT)
+        probe_config = ArtifactOutputConfig.create(
+            environment=Environment.BENCHMARK,
+            root=root,
+            source_root=source_root,
+            debug=debug,
+        )
+        probe = cls(probe_config, sanitizer)
+        latest = probe.latest_manifest_id()
+        if latest is None:
+            raise ArtifactError(ArtifactErrorCode.ARTIFACT_NOT_FOUND)
+        manifest = parse_artifact_manifest(
+            probe._read_bytes(f"manifests/{latest}.json")
+        )
+        if manifest.manifest_id != latest or manifest.environment not in {
+            Environment.BENCHMARK,
+            Environment.STAGING,
+        }:
+            raise ArtifactError(ArtifactErrorCode.INVALID_CONTRACT)
+        config = ArtifactOutputConfig.create(
+            environment=manifest.environment,
+            root=root,
+            source_root=source_root,
+            debug=debug,
+        )
+        store = cls(config, sanitizer)
+        snapshot = store.load_latest_verified_snapshot()
+        if snapshot.manifest.manifest_id != latest:
+            raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+        return store, snapshot
+
     def load_verified_json_artifact(
         self,
         snapshot: VerifiedArtifactSnapshot,
