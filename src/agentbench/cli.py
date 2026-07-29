@@ -24,17 +24,17 @@ from agentbench.dataset import (
     write_manifest,
 )
 from agentbench.input_contract import parse_contract_json
-from agentbench.operator_cli import (
-    add_operator_parsers,
-    handle_operator_command,
-)
-from agentbench.operator_services import default_operator_service
 from agentbench.isolation import (
     IsolationError,
     IsolationReasonCode,
     load_isolation_configuration_file,
     verify_effective_access,
 )
+from agentbench.operator_cli import (
+    add_operator_parsers,
+    handle_operator_command,
+)
+from agentbench.operator_services import default_operator_service
 from agentbench.research_cli import (
     add_research_registry_parsers,
     handle_research_registry_command,

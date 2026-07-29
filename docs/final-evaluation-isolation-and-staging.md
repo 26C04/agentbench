@@ -187,21 +187,25 @@ H03 evidence. Fixture tests validate the parser; they are not H03 evidence.
 
 ## Agent process path and environment probe
 
-The runner must pass its actual, complete `runner_environment` and a nonempty
-`allowed_environment_names` sequence to `probe_agent_process_launch`; it must
-not inherit the runner environment. The probe calls `build_agent_environment`
-itself and requires the prepared `AgentProcessLaunch.environment` to equal that
-canonical tuple exactly, including names, values, casing, and order. Missing,
-extra, reordered, or recased child entries fail closed. The builder accepts only
-a fixed set of public OS variables, requires every requested variable to exist,
-and rejects empty inputs or case-insensitive aliases, so a secret variable cannot
-be relabelled as allowlisted.
+The runner service captures the complete actual process environment exactly
+once at construction (from `os.environ` by default, or an explicit deployment
+or test mapping) as a canonical immutable, non-rendered snapshot. A deployment
+provider supplies only `IsolationConfiguration` and a nonempty
+`allowed_environment_names` sequence; it cannot omit privileged environment
+names or values from the inventory used by `probe_agent_process_launch`. The
+agent process must not inherit the runner environment.
 
-The probe derives the privileged inventory internally as every actual runner
-environment entry excluded by the allowlist; there is no caller-supplied partial
-privileged map. It also derives the exact enum-ordered set of all six resource
-paths internally, so callers cannot omit or reorder one. Abort the campaign
-unless `passed` is true. The safe result reports leak categories only.
+The probe calls `build_agent_environment` itself and requires the prepared
+`AgentProcessLaunch.environment` to equal the child environment derived from
+that service-owned snapshot exactly, including names, values, casing, and
+order. Missing, extra, reordered, or recased entries fail closed. The builder
+accepts only a fixed set of public OS variables, requires every requested
+variable to exist, and rejects empty inputs or case-insensitive aliases, so a
+secret variable cannot be relabelled as allowlisted. The probe derives the
+privileged inventory internally as every actual runner environment entry
+excluded by the allowlist, and derives all six resource paths from the
+configuration. Abort unless `passed` is true; the safe result reports leak
+categories only.
 
 The child executable and working directory must be canonical local-drive paths;
 arguments and every environment name/value must be valid OS text with bounded
@@ -310,6 +314,47 @@ unconditionally forbidden by T03; no T19 configuration can override it.
 
 Real staging tests retain the `staging` pytest marker and isolation-machine
 tests retain `isolation`; default CI excludes both.
+
+## CLI and runner integration boundary
+
+`agentbench smoke --environment staging` requires the deployment provider to
+return typed `StagingSmokeControls`. The service prepares a deny-only smoke
+plan, exposes no mutation-dispatch operation to the smoke runtime, authenticates
+with the exact authorized opaque handles, obtains trusted post-authentication
+mutation evidence, and then requires both adapter and agent-process cleanup.
+The exact same composite runtime object must implement the smoke adapter and
+`AgentProcessController`; a detached clean process controller is rejected.
+MFA, CAPTCHA, expired credentials, and password rotation remain typed
+`human_required` results with mutation count zero. Any observed mutation is an
+incident stop.
+
+`agentbench run` accepts ordinary non-final benchmark bundles without Windows
+process controls so default CI remains portable. A final split in the selected
+suite or any staging bundle instead requires deployment-owned
+`RunnerProcessControl`. The exact same object must implement both the T16
+`AgentInvoker` and `AgentProcessController`; a detached probe controller is
+rejected. The service probes that invoker's actual launch against the complete
+runner environment and all six privileged paths. Cleanup terminates and reaps
+the same invoker's evaluated children.
+
+Every staging run with `require_approval` or `auto` calls an external
+`StagingApprovalProvider`. Its evidence is bound to target, campaign, suite,
+commit policy, auto identity, maximum episode count, validity window, approver,
+and rollback owner. A deny target is smoke-only. Missing, expired, mismatched, or
+over-bound evidence fails before T16 execution. Production run and smoke remain
+disabled. These typed records and fixture tests do not approve H04 or H05.
+
+The CLI opens each config/plan exactly once as a bounded regular file, rejects
+reparse ancestors and hard links, and binds the opened identity. On that same
+file descriptor it performs a bounded read, seeks to zero, performs a second
+bounded read, and requires identical bytes plus stable handle identity, link
+count, size, modification time, and change time. While the handle remains open,
+a path lookup must bind to the same identity, link count, size, and modification
+time. Handle-versus-path change time is not compared because Windows can expose
+different `fstat` and path `stat` ctime values for one unchanged file. The
+provider receives only this non-rendered `VerifiedInputSnapshot`, never a path
+it could reopen. Parsing and dependency construction therefore consume exactly
+the bytes verified before mutation.
 
 ## Stop, revocation, recovery, and retention
 

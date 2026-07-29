@@ -261,8 +261,9 @@ def add_operator_parsers(
     smoke = commands.add_parser(
         "smoke",
         help=(
-            "Run read-only configuration and dependency probes. "
-            "This command does not mutate simulator or staging state."
+            "Run configuration and dependency probes. Benchmark probes are "
+            "read-only; staging may authenticate but stops before business "
+            "mutation dispatch."
         ),
     )
     smoke.add_argument("--config", type=Path, required=True)
@@ -276,8 +277,9 @@ def add_operator_parsers(
     run = commands.add_parser(
         "run",
         help=(
-            "Execute a benchmark plan. This command may mutate simulator state; "
-            "staging mutations additionally require external authorization."
+            "Execute a benchmark plan. Staging requires bounded external "
+            "approval for every run; production execution is disabled. This "
+            "command may mutate simulator or authorized staging state."
         ),
     )
     run.add_argument("--plan", type=Path, required=True)
