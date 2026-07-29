@@ -24,6 +24,10 @@ from agentbench.dataset import (
     write_manifest,
 )
 from agentbench.input_contract import parse_contract_json
+from agentbench.operator_cli import (
+    add_operator_parsers,
+    handle_operator_command,
+)
 from agentbench.research_cli import (
     add_research_registry_parsers,
     handle_research_registry_command,
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
     from typing import TextIO
 
     from agentbench.model_registry import ModelProbe
+    from agentbench.operator_cli import OperatorService
 
 _VALIDATION_FAILED = 2
 _INPUT_READ_FAILED = 1
@@ -114,16 +119,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_dataset_input_arguments(fingerprint_parser)
     add_research_registry_parsers(commands)
+    add_operator_parsers(commands)
     return parser
 
 
-def main(
+def main(  # noqa: PLR0913
     argv: Sequence[str] | None = None,
     *,
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
     model_probe: ModelProbe | None = None,
+    operator_service: OperatorService | None = None,
 ) -> int:
     """Parse command-line arguments and return a process exit status."""
     arguments = build_parser().parse_args(argv)
@@ -145,6 +152,19 @@ def main(
             stdin=sys.stdin if stdin is None else stdin,
             stdout=output,
             stderr=errors,
+        )
+    if arguments.command in {
+        "compare-runs",
+        "export-summary",
+        "report",
+        "run",
+        "select",
+        "smoke",
+    }:
+        return handle_operator_command(
+            arguments,
+            service=operator_service,
+            stdout=output,
         )
     return 0
 
