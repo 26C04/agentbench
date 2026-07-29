@@ -7,11 +7,27 @@ import ctypes
 import time
 from ctypes import wintypes
 from subprocess import Popen
-from typing import Final
+from typing import Final, Protocol, cast
 
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: Final[int] = 0x00002000
 _JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION_CLASS: Final[int] = 1
 _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS: Final[int] = 9
+
+
+class _KernelFunction(Protocol):
+    argtypes: object
+    restype: object
+
+    def __call__(self, *args: object) -> int | None: ...
+
+
+class _Kernel32(Protocol):
+    AssignProcessToJobObject: _KernelFunction
+    CloseHandle: _KernelFunction
+    CreateJobObjectW: _KernelFunction
+    QueryInformationJobObject: _KernelFunction
+    SetInformationJobObject: _KernelFunction
+    TerminateJobObject: _KernelFunction
 
 
 class _IoCounters(ctypes.Structure):
@@ -63,8 +79,14 @@ class _BasicAccountingInformation(ctypes.Structure):
     ]
 
 
-def _kernel32() -> ctypes.WinDLL:
-    return ctypes.WinDLL("kernel32", use_last_error=True)
+def _kernel32() -> _Kernel32:
+    loader = vars(ctypes).get("WinDLL")
+    if not callable(loader):
+        raise OSError("Windows DLL loader is unavailable")
+    return cast(
+        "_Kernel32",
+        loader("kernel32", use_last_error=True),
+    )
 
 
 def _close(handle: int) -> None:

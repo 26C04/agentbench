@@ -7,10 +7,32 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Protocol, cast
 
 import pytest
 
 from agentbench import browser_ci
+
+
+class _KernelFunction(Protocol):
+    argtypes: object
+    restype: object
+
+    def __call__(self, *args: object) -> int | None: ...
+
+
+class _ProcessKernel32(Protocol):
+    CloseHandle: _KernelFunction
+    OpenProcess: _KernelFunction
+
+
+def _windows_kernel32() -> _ProcessKernel32:
+    import ctypes  # noqa: PLC0415
+
+    loader = vars(ctypes).get("WinDLL")
+    if not callable(loader):
+        pytest.fail("Windows DLL loader is unavailable")
+    return cast("_ProcessKernel32", loader("kernel32", use_last_error=True))
 
 
 def _run(
@@ -35,11 +57,10 @@ def _process_exists(process_id: int) -> bool:
         except PermissionError:
             return True
         return True
-    import ctypes  # noqa: PLC0415
     from ctypes import wintypes  # noqa: PLC0415
 
     process_query_limited_information = 0x1000
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32 = _windows_kernel32()
     kernel32.OpenProcess.argtypes = [
         wintypes.DWORD,
         wintypes.BOOL,

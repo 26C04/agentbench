@@ -21,9 +21,13 @@ _PRIVATE_NODE = (
 )
 
 
+def _is_windows_platform() -> bool:
+    return vars(sys).get("platform") == "win32"
+
+
 def _bash_executable() -> Path:
     candidates: list[Path] = []
-    if sys.platform == "win32":
+    if _is_windows_platform():
         for variable in ("ProgramFiles", "ProgramFiles(x86)"):
             root = os.environ.get(variable)
             if root:
@@ -39,7 +43,7 @@ def _bash_executable() -> Path:
 
 def _shell_path(path: Path) -> str:
     resolved = path.resolve().as_posix()
-    if sys.platform != "win32":
+    if not _is_windows_platform():
         return resolved
     drive, suffix = resolved.split(":", 1)
     return f"/{drive.lower()}{suffix}"
@@ -92,7 +96,7 @@ def _protected_environment(
             "RUNNER_TEMP": _shell_path(runner_temp),
         }
     )
-    if sys.platform == "win32":
+    if _is_windows_platform():
         environment["PATH"] = f"{_shell_path(fake_bin)}:/usr/bin:/bin"
     else:
         environment["PATH"] = os.pathsep.join(

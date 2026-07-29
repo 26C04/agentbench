@@ -53,7 +53,7 @@ jobs:
           --junitxml=artifacts/quality/junit.raw.xml
 
       - name: Sanitize test report
-        if: always()
+        if: ${{ always() && hashFiles('artifacts/quality/junit.raw.xml') != '' }}
         run: >-
           uv run python -c
           "from pathlib import Path; from agentbench.junit_sanitizer import sanitize_junit_report;

@@ -120,6 +120,7 @@ def test_default_quality_excludes_browser_collection_and_opt_in_markers() -> Non
     assert "not browser and not holdout and not local_model" in workflow
     assert "not staging and not isolation" in workflow
     assert "junit.sanitized.xml" in workflow
+    assert "always() && hashFiles('artifacts/quality/junit.raw.xml') != ''" in workflow
     upload_section = workflow.split("- name: Upload test and coverage artifacts", 1)[1]
     assert "junit.raw.xml" not in upload_section
     assert "artifacts/quality/coverage.xml" in upload_section
