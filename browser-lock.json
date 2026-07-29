@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "playwright_python": "1.61.0",
+  "chromium_revision": "1228",
+  "chromium_version": "149.0.7827.55"
+}

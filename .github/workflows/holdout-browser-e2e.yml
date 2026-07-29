@@ -1,0 +1,42 @@
+name: Protected Holdout Browser E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  external-holdout:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: holdout-browser-e2e
+
+    steps:
+      - name: Check out trusted dispatched revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: false
+          version: "0.11.32"
+
+      - name: Install Python and locked public dependencies
+        run: |
+          uv python install
+          uv sync --locked --all-groups
+
+      - name: Install locked Chromium and Linux dependencies
+        run: uv run playwright install --with-deps chromium
+
+      - name: Install protected package and run private conformance
+        shell: bash
+        env:
+          HOLDOUT_PACKAGE_SPEC: ${{ secrets.AGENTBENCH_HOLDOUT_PACKAGE_SPEC }}
+        run: bash .github/scripts/run-protected-holdout.sh
