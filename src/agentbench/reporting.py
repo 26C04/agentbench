@@ -139,9 +139,11 @@ _VERSION_PATTERN = re.compile(
     r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
 )
+_CHROMIUM_VERSION_PATTERN = re.compile(r"^(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){3}$")
 _COMMIT_PATTERN = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _ANONYMOUS_ID_PATTERN = re.compile(r"^anon-[a-z0-9]{16,64}$")
+_MAX_BROWSER_QUALIFICATION_RUNS = 100
 
 
 class ReportIssueCode(StrEnum):
@@ -236,6 +238,35 @@ def _canonical_timestamp(value: datetime) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class BrowserQualificationProvenance:
+    """Public-safe link to one verified immutable browser qualification."""
+
+    evidence_sha256: str
+    platform: str
+    completed_runs: int
+
+    def __post_init__(self) -> None:
+        """Reject forged, partial, or account/path-shaped provenance."""
+        if (
+            type(self.evidence_sha256) is not str
+            or _SHA256_PATTERN.fullmatch(self.evidence_sha256) is None
+            or type(self.platform) is not str
+            or self.platform not in {"linux", "windows"}
+            or type(self.completed_runs) is not int
+            or not 1 <= self.completed_runs <= _MAX_BROWSER_QUALIFICATION_RUNS
+        ):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
+
+    def to_json_value(self) -> dict[str, JsonValue]:
+        """Return non-joinable public qualification provenance."""
+        return {
+            "completed_runs": self.completed_runs,
+            "evidence_sha256": self.evidence_sha256,
+            "platform": self.platform,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class ReportContext:
     """Stored environment controls that T14 deliberately does not calculate."""
 
@@ -249,6 +280,7 @@ class ReportContext:
     policy_version: str
     source_commit: str
     limitations: tuple[str, ...] = ()
+    browser_qualification: BrowserQualificationProvenance | None = None
 
     def __post_init__(self) -> None:
         """Require safe identifiers and an explicit reproducible timestamp."""
@@ -257,12 +289,22 @@ class ReportContext:
         _require_version(self.simulator_version)
         _require_identifier(self.browser_name)
         _require_identifier(self.simulator_id)
-        _require_version(self.browser_version)
+        if type(self.browser_version) is not str or (
+            _VERSION_PATTERN.fullmatch(self.browser_version) is None
+            and _CHROMIUM_VERSION_PATTERN.fullmatch(self.browser_version) is None
+        ):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
         _require_identifier(self.policy_id)
         _require_version(self.policy_version)
         if (
             type(self.source_commit) is not str
             or _COMMIT_PATTERN.fullmatch(self.source_commit) is None
+            or (
+                self.browser_qualification is not None
+                and not isinstance(
+                    self.browser_qualification, BrowserQualificationProvenance
+                )
+            )
             or type(self.limitations) is not tuple
             or any(
                 type(limitation) is not str
@@ -275,11 +317,14 @@ class ReportContext:
 
     def to_json_value(self) -> dict[str, JsonValue]:
         """Return public, content-free execution provenance."""
+        browser: dict[str, JsonValue] = {
+            "name": self.browser_name,
+            "version": self.browser_version,
+        }
+        if self.browser_qualification is not None:
+            browser["qualification"] = self.browser_qualification.to_json_value()
         return {
-            "browser": {
-                "name": self.browser_name,
-                "version": self.browser_version,
-            },
+            "browser": browser,
             "created_at": _canonical_timestamp(self.created_at),
             "limitations": list(self.limitations),
             "policy": {
@@ -1523,6 +1568,18 @@ def _report_markdown(document: ReportDocument) -> str:
             f"- Browser: `{document.context.browser_name} "
             f"{document.context.browser_version}`"
         ),
+        *(
+            ()
+            if document.context.browser_qualification is None
+            else (
+                (
+                    "- Browser qualification: "
+                    f"`{document.context.browser_qualification.platform}` / "
+                    f"{document.context.browser_qualification.completed_runs} runs / "
+                    f"`{document.context.browser_qualification.evidence_sha256}`"
+                ),
+            )
+        ),
         (f"- Policy: `{document.context.policy_id} {document.context.policy_version}`"),
         f"- Total records: {document.metrics.total_records}",
         "",
@@ -1893,6 +1950,7 @@ __all__ = [
     "METRIC_DEFINITIONS_VERSION",
     "REPORT_SCHEMA_VERSION",
     "REPORT_VERSION",
+    "BrowserQualificationProvenance",
     "ComparisonDisposition",
     "ComparisonDocument",
     "ComparisonMode",
