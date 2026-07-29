@@ -28,8 +28,10 @@ and prompt registries, Common/Tuned track validation, and deterministic
 candidate selection. T13 adds strict privileged state scoring and the
 deterministic failure taxonomy. T14 adds research-grade metrics, Wilson
 intervals, explicit generalization and resilience deltas, resource summaries,
-and reproducible paired statistical comparisons; other provider-specific
-integrations and remaining work packages remain in progress.
+and reproducible paired statistical comparisons. T15 adds canonical results and
+traces, environment-aware redaction, anonymous aggregate
+exports, crash-safe artifacts, checkpoints, and manifest history; other
+provider-specific integrations and remaining work packages remain in progress.
 
 - [Architecture decision](adr/0001-local-edi-agent-benchmark-architecture.md)
 - [Input contract compatibility](docs/input-contract-compatibility.md)
@@ -38,6 +40,7 @@ integrations and remaining work packages remain in progress.
 - [Private profile packages and resilience](docs/profile-packages-and-resilience.md)
 - [Browser tool contract and adapters](docs/browser-tool-contract.md)
 - [Opaque credentials and safe authentication](docs/credential-provider.md)
+- [Results, traces, redaction, and artifacts](docs/results-and-artifacts.md)
 - [Agent and model contracts](docs/agent-model-contracts.md)
 - [Ollama adapter and bounded tool loop](docs/ollama-adapter.md)
 - [Research registries and experiment tracks](docs/research-registries.md)
