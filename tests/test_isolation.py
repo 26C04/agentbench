@@ -177,15 +177,34 @@ def install_fake_accesschk_process(
     return process
 
 
-def actual_resource_configuration(root: Path) -> IsolationConfiguration:
-    """Create six real directories and return their validated configuration."""
-    values = valid_configuration()
-    resources = cast("dict[str, str]", values["resources"])
+def map_test_windows_paths(
+    monkeypatch: pytest.MonkeyPatch,
+    paths: Mapping[PureWindowsPath, Path],
+) -> None:
+    """Map canonical fake Windows paths to portable native test paths."""
+    monkeypatch.setattr(
+        isolation,
+        "_native_path_for_windows_path",
+        lambda path: paths[path],
+    )
+
+
+def mapped_resource_configuration(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    is_ntfs: bool = True,
+) -> tuple[IsolationConfiguration, dict[PureWindowsPath, Path]]:
+    """Create portable resource directories behind canonical Windows paths."""
+    configuration = isolation_configuration_from_mapping(valid_configuration())
+    native_paths: dict[PureWindowsPath, Path] = {}
     for resource in IsolationResource:
         directory = root / resource.value
         directory.mkdir()
-        resources[resource.value] = str(directory)
-    return isolation_configuration_from_mapping(values)
+        native_paths[configuration.path_for(resource)] = directory
+    map_test_windows_paths(monkeypatch, native_paths)
+    monkeypatch.setattr(isolation, "_is_ntfs_path", lambda _: is_ntfs)
+    return configuration, native_paths
 
 
 @pytest.mark.parametrize(
@@ -632,13 +651,16 @@ def test_verifier_rejects_success_with_nonempty_stderr() -> None:
 
 def test_pinned_accesschk_identity_verifier_accepts_exact_regular_file(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The real verifier binds an absolute regular file to its pinned digest."""
     executable = tmp_path / "accesschk.exe"
+    windows_path = PureWindowsPath(r"C:\Approved Tools\accesschk.exe")
     payload = b"neutral-accesschk-fixture"
     executable.write_bytes(payload)
+    map_test_windows_paths(monkeypatch, {windows_path: executable})
     verify_accesschk_executable(
-        PureWindowsPath(str(executable)),
+        windows_path,
         hashlib.sha256(payload).hexdigest(),
     )
 
@@ -651,7 +673,8 @@ def test_pinned_accesschk_identity_verifier_rejects_hash_and_inode_change(
     executable = tmp_path / "accesschk.exe"
     payload = b"neutral-accesschk-fixture"
     executable.write_bytes(payload)
-    windows_path = PureWindowsPath(str(executable))
+    windows_path = PureWindowsPath(r"C:\Approved Tools\accesschk.exe")
+    map_test_windows_paths(monkeypatch, {windows_path: executable})
     with pytest.raises(
         IsolationError,
         match=IsolationReasonCode.ACCESSCHK_FAILED.value,
@@ -684,6 +707,8 @@ def test_pinned_accesschk_identity_verifier_rejects_reparse_path(
 ) -> None:
     """A final symlink or ancestor junction cannot select the trusted tool."""
     executable = tmp_path / "accesschk.exe"
+    windows_path = PureWindowsPath(r"C:\Approved Tools\accesschk.exe")
+    map_test_windows_paths(monkeypatch, {windows_path: executable})
     executable.write_bytes(b"neutral-accesschk-fixture")
     monkeypatch.setattr(
         isolation,
@@ -695,14 +720,17 @@ def test_pinned_accesschk_identity_verifier_rejects_reparse_path(
         match=IsolationReasonCode.ACCESSCHK_NOT_AVAILABLE.value,
     ):
         verify_accesschk_executable(
-            PureWindowsPath(str(executable)),
+            windows_path,
             hashlib.sha256(b"neutral-accesschk-fixture").hexdigest(),
         )
 
 
-def test_resource_directories_bind_distinct_real_identities(tmp_path: Path) -> None:
+def test_resource_directories_bind_distinct_real_identities(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """All six resources bind to distinct directory identities and recheck."""
-    configuration = actual_resource_configuration(tmp_path)
+    configuration, _ = mapped_resource_configuration(tmp_path, monkeypatch)
     bindings = verify_resource_directories(configuration)
     assert tuple(resource for resource, _ in bindings.identities) == tuple(
         IsolationResource
@@ -720,8 +748,8 @@ def test_resource_directory_verifier_rejects_non_directory_and_reparse(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A regular file, final reparse point, or reparse ancestor fails closed."""
-    configuration = actual_resource_configuration(tmp_path)
-    target = Path(str(configuration.path_for(IsolationResource.HOLDOUT_PACKAGE)))
+    configuration, native_paths = mapped_resource_configuration(tmp_path, monkeypatch)
+    target = native_paths[configuration.path_for(IsolationResource.HOLDOUT_PACKAGE)]
     target.rmdir()
     target.write_text("neutral", encoding="utf-8")
     with pytest.raises(IsolationError, match=IsolationReasonCode.INVALID_PATH.value):
@@ -743,8 +771,11 @@ def test_resource_directory_verifier_rejects_non_ntfs_volume(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A local drive with a non-NTFS filesystem cannot enter the ACL matrix."""
-    configuration = actual_resource_configuration(tmp_path)
-    monkeypatch.setattr(isolation, "_is_ntfs_path", lambda _: False)
+    configuration, _ = mapped_resource_configuration(
+        tmp_path,
+        monkeypatch,
+        is_ntfs=False,
+    )
     with pytest.raises(IsolationError, match=IsolationReasonCode.INVALID_PATH.value):
         verify_resource_directories(configuration)
 
@@ -754,15 +785,10 @@ def test_resource_directory_verifier_rejects_identity_alias(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Different spellings that reach one directory identity cannot coexist."""
-    configuration = actual_resource_configuration(tmp_path)
-    first = Path(str(configuration.path_for(IsolationResource.HOLDOUT_PACKAGE)))
-    alias = Path(str(configuration.path_for(IsolationResource.GROUND_TRUTH)))
-    real_lstat = os.lstat
-
-    def aliased_lstat(path: os.PathLike[str] | str) -> os.stat_result:
-        return real_lstat(first if Path(path) == alias else path)
-
-    monkeypatch.setattr(os, "lstat", aliased_lstat)
+    configuration, native_paths = mapped_resource_configuration(tmp_path, monkeypatch)
+    holdout_path = configuration.path_for(IsolationResource.HOLDOUT_PACKAGE)
+    ground_truth_path = configuration.path_for(IsolationResource.GROUND_TRUTH)
+    native_paths[ground_truth_path] = native_paths[holdout_path]
     with pytest.raises(IsolationError, match=IsolationReasonCode.DUPLICATE_PATH.value):
         verify_resource_directories(configuration)
 

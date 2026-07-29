@@ -410,6 +410,11 @@ def _is_reparse_point(path: Path) -> bool:
     )
 
 
+def _native_path_for_windows_path(path: PureWindowsPath) -> Path:
+    """Map one validated Windows path to the host filesystem representation."""
+    return Path(str(path))
+
+
 def _reject_reparse_points(path: Path) -> None:
     absolute = Path(os.path.abspath(path))  # noqa: PTH100 -- must not resolve links
     for candidate in reversed((absolute, *absolute.parents)):
@@ -627,7 +632,7 @@ def _read_resource_directory_identity(
         resource, IsolationResource
     ):
         raise IsolationError(IsolationReasonCode.INVALID_CONFIGURATION)
-    native_path = Path(str(configuration.path_for(resource)))
+    native_path = _native_path_for_windows_path(configuration.path_for(resource))
     if not _is_ntfs_path(native_path):
         raise IsolationError(IsolationReasonCode.INVALID_PATH)
     try:
@@ -718,7 +723,7 @@ def verify_accesschk_executable(
     if parsed != executable or parsed.suffix.casefold() != ".exe":
         raise IsolationError(IsolationReasonCode.INVALID_CONFIGURATION)
 
-    native_path = Path(str(parsed))
+    native_path = _native_path_for_windows_path(parsed)
     try:
         _reject_reparse_points(native_path)
         digest = hashlib.sha256()
