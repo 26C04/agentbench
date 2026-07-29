@@ -417,6 +417,28 @@ def _reject_reparse_points(path: Path) -> None:
             raise OSError
 
 
+class _Kernel32(Protocol):
+    def GetVolumeInformationW(self, *arguments: object) -> int:  # noqa: N802
+        """Return nonzero when Windows volume metadata was populated."""
+        ...
+
+
+class _WinDLLFactory(Protocol):
+    def __call__(
+        self,
+        library_name: str,
+        *,
+        use_last_error: bool,
+    ) -> _Kernel32:
+        """Load one Windows DLL with ctypes-compatible semantics."""
+        ...
+
+
+def _runtime_win_dll_factory() -> _WinDLLFactory | None:
+    candidate = vars(ctypes).get("WinDLL")
+    return cast("_WinDLLFactory", candidate) if callable(candidate) else None
+
+
 def _is_ntfs_path(path: Path) -> bool:
     """Return whether a canonical local path resides on an NTFS drive root."""
     if os.name != "nt":
@@ -425,8 +447,11 @@ def _is_ntfs_path(path: Path) -> bool:
     if _LOCAL_DRIVE.fullmatch(drive) is None:
         return False
     filesystem_name = ctypes.create_unicode_buffer(261)
+    win_dll_factory = _runtime_win_dll_factory()
+    if win_dll_factory is None:
+        return False
     try:
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32 = win_dll_factory("kernel32", use_last_error=True)
         result = kernel32.GetVolumeInformationW(
             f"{drive}\\",
             None,

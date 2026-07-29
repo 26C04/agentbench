@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import ctypes
 import hashlib
 import json
 import os
@@ -350,6 +351,47 @@ def test_configuration_rejects_ntfs_alias_and_nonlocal_paths(path: str) -> None:
     cast("dict[str, str]", values["resources"])["browser_profile"] = path
     with pytest.raises(IsolationError, match=IsolationReasonCode.INVALID_PATH.value):
         isolation_configuration_from_mapping(values)
+
+
+def test_ntfs_probe_fails_closed_without_runtime_windll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Non-Windows ctypes modules remain importable and fail closed."""
+    path = Path(r"C:\sealed-private\holdout")
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.delitem(vars(ctypes), "WinDLL", raising=False)
+
+    assert not isolation._is_ntfs_path(path)  # noqa: SLF001
+
+
+def test_ntfs_probe_preserves_windows_windll_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The runtime lookup preserves the exact Windows loader and API call."""
+    path = Path(r"C:\sealed-private\holdout")
+    calls: list[tuple[str, bool]] = []
+
+    def get_volume_information(*arguments: object) -> int:
+        assert arguments[0] == "C:\\"
+        assert arguments[1:6] == (None, 0, None, None, None)
+        filesystem_name = cast("SimpleNamespace", arguments[6])
+        assert arguments[7] == len(filesystem_name)
+        filesystem_name.value = "NTFS"
+        return 1
+
+    def fake_win_dll(
+        library_name: str,
+        *,
+        use_last_error: bool,
+    ) -> SimpleNamespace:
+        calls.append((library_name, use_last_error))
+        return SimpleNamespace(GetVolumeInformationW=get_volume_information)
+
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setitem(vars(ctypes), "WinDLL", fake_win_dll)
+
+    assert isolation._is_ntfs_path(path)  # noqa: SLF001
+    assert calls == [("kernel32", True)]
 
 
 def test_configuration_canonicalizes_drive_case_and_rejects_case_aliases() -> None:
