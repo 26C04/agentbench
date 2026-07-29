@@ -40,6 +40,7 @@ from agentbench.reporting import (
     ComparisonDisposition,
     ComparisonDocument,
     ComparisonMode,
+    EpisodePairingCoordinate,
     IncomparabilityReason,
     ReportContext,
     ReportDocument,
@@ -207,10 +208,12 @@ def make_report(
     settings: StatisticalSettings | None = None,
 ) -> ReportDocument:
     actual_metadata = metadata or _metadata()
+    records = _records(candidate_id, actual_metadata)
     return ReportDocument(
         ReportContext(
             report_id,
             datetime(2026, 7, 29, tzinfo=UTC),
+            "t07-known-ui",
             "1.0.0",
             "chromium",
             "140.0.0",
@@ -220,9 +223,10 @@ def make_report(
             ("small-sample",),
         ),
         aggregate_metrics(
-            _records(candidate_id, actual_metadata),
+            records,
             settings=settings,
         ),
+        episode_records=records,
     )
 
 
@@ -352,6 +356,233 @@ def test_candidate_metadata_is_not_metrics_configuration() -> None:
     assert comparison.disposition is ComparisonDisposition.COMPARABLE
     assert comparison.reasons == ()
     assert comparison.to_json_value()["strict_pass_difference_left_minus_right"] == 0.0
+
+
+def test_comparable_reports_emit_exact_paired_inference_in_json_and_markdown() -> None:
+    left = make_report(report_id="paired-left")
+    right_records = tuple(
+        replace(
+            record,
+            episode_id=f"right-{record.episode_id}",
+            candidate_id="paired-right-candidate",
+            verdict=(_verdict(passed=False) if record.repeat == 1 else record.verdict),
+            measurements=replace(
+                record.measurements,
+                latency_seconds=record.measurements.latency_seconds + 0.5,
+            ),
+        )
+        for record in left.episode_records
+    )
+    right = ReportDocument(
+        replace(left.context, report_id="paired-right"),
+        aggregate_metrics(right_records),
+        episode_records=right_records,
+    )
+
+    comparison = ComparisonDocument(left, right)
+    value = comparison.to_json_value()
+    inference = cast("dict[str, object]", value["paired_inference"])
+    assert inference["availability"] == "available"
+    mcnemar = cast("dict[str, object]", inference["strict_pass_mcnemar"])
+    assert mcnemar["pair_count"] == len(left.episode_records)
+    assert mcnemar["method"] == "exact_two_sided_binomial"
+    resources = cast(
+        "dict[str, dict[str, object]]",
+        inference["resource_deltas_left_minus_right"],
+    )
+    assert resources["latency_seconds"]["observed_delta"] == -0.5
+    assert resources["latency_seconds"]["settings"] == {
+        "confidence_level": 0.95,
+        "iterations": 10000,
+        "method": "paired_mt19937_percentile_r7",
+        "seed": 0,
+    }
+    assert set(resources) == {
+        "latency_seconds",
+        "retries",
+        "steps",
+        "token_usage",
+        "tool_calls",
+    }
+    assert resources["token_usage"]["reason"] == "missing_token_usage"
+    markdown = render_markdown(comparison)
+    assert "Exact McNemar strict-pass test" in markdown
+    assert "Paired bootstrap resource deltas" in markdown
+    assert "paired_mt19937_percentile_r7" in markdown
+
+
+def test_pair_identifier_hashes_complete_episode_coordinates() -> None:
+    base = make_report(report_id="coordinate-base")
+    original = base.episode_records[0]
+    duplicate = replace(
+        original,
+        episode_id="coordinate-left-duplicate",
+        case_id="known-second-case",
+        scenario_id=original.scenario_id,
+        seed=73,
+    )
+    left_records = (*base.episode_records, duplicate)
+    left = ReportDocument(
+        replace(base.context, report_id="coordinate-left"),
+        aggregate_metrics(left_records),
+        episode_records=left_records,
+    )
+    right_records = tuple(
+        replace(
+            record,
+            episode_id=f"coordinate-right-{record.episode_id}",
+            candidate_id="coordinate-right-candidate",
+        )
+        for record in left_records
+    )
+    right = ReportDocument(
+        replace(base.context, report_id="coordinate-right"),
+        aggregate_metrics(right_records),
+        episode_records=right_records,
+    )
+
+    inference = cast(
+        "dict[str, object]",
+        ComparisonDocument(left, right).to_json_value()["paired_inference"],
+    )
+    mcnemar = cast("dict[str, object]", inference["strict_pass_mcnemar"])
+    assert mcnemar["pair_count"] == len(left_records)
+
+
+@pytest.mark.parametrize("field", ["profile_id", "episode_fingerprint"])
+def test_exact_pairing_rejects_profile_or_episode_fingerprint_mismatch(
+    field: str,
+) -> None:
+    base = make_report(report_id=f"exact-left-{field}")
+    left_coordinates = tuple(
+        EpisodePairingCoordinate(
+            episode_id=record.episode_id,
+            scenario_id=record.scenario_id,
+            case_id=record.case_id,
+            profile_id=f"profile-{record.profile_group.value}",
+            split=record.split,
+            visibility="public",
+            suite=record.suite,
+            suite_version=record.suite_version,
+            repeat=record.repeat,
+            seed=record.seed,
+            manifest_fingerprint=record.manifest_fingerprint,
+            episode_fingerprint=hashlib.sha256(
+                f"{record.scenario_id}:{record.case_id}:{record.repeat}".encode()
+            ).hexdigest(),
+        )
+        for record in base.episode_records
+    )
+    first_left, *left_remaining = left_coordinates
+    with pytest.raises(ReportError) as inconsistent:
+        ReportDocument(
+            replace(base.context, report_id=f"inconsistent-left-{field}"),
+            base.metrics,
+            episode_records=base.episode_records,
+            pairing_coordinates=(
+                replace(first_left, scenario_id="different-scenario"),
+                *left_remaining,
+            ),
+        )
+    assert inconsistent.value.reason_code is ReportIssueCode.INVALID_INPUT
+
+    left = ReportDocument(
+        replace(base.context, report_id=f"exact-left-{field}"),
+        base.metrics,
+        episode_records=base.episode_records,
+        pairing_coordinates=left_coordinates,
+    )
+    right_records = tuple(
+        replace(
+            record,
+            episode_id=f"exact-right-{record.episode_id}",
+            candidate_id="exact-right-candidate",
+        )
+        for record in base.episode_records
+    )
+    right_coordinates = tuple(
+        replace(coordinate, episode_id=record.episode_id)
+        for coordinate, record in zip(
+            left_coordinates,
+            right_records,
+            strict=True,
+        )
+    )
+    first, *remaining = right_coordinates
+    changed = (
+        replace(first, profile_id="different-profile")
+        if field == "profile_id"
+        else replace(first, episode_fingerprint="f" * 64)
+    )
+    right = ReportDocument(
+        replace(base.context, report_id=f"exact-right-{field}"),
+        aggregate_metrics(right_records),
+        episode_records=right_records,
+        pairing_coordinates=(changed, *remaining),
+    )
+
+    with pytest.raises(ReportError) as raised:
+        ComparisonDocument(left, right)
+    assert raised.value.reason_code is ReportIssueCode.INCOMPARABLE_RUNS
+
+
+def test_descriptive_only_omits_all_paired_inference_values() -> None:
+    left = make_report(report_id="descriptive-left")
+    right = make_report(
+        report_id="descriptive-right",
+        candidate_id="descriptive-right-candidate",
+        settings=StatisticalSettings(small_sample_threshold=40),
+    )
+    comparison = ComparisonDocument(
+        left,
+        right,
+        ComparisonMode.DESCRIPTIVE_ONLY,
+    )
+
+    value = comparison.to_json_value()
+    assert "paired_inference" not in value
+    markdown = render_markdown(comparison)
+    assert "Exact McNemar" not in markdown
+    assert "paired bootstrap" not in markdown.lower()
+
+
+@pytest.mark.parametrize("field", ["case_id", "seed"])
+def test_paired_comparison_rejects_mismatched_raw_coordinates(field: str) -> None:
+    left = make_report(report_id=f"coordinate-left-{field}")
+    changed: list[EpisodeMetricRecord] = []
+    for index, record in enumerate(left.episode_records):
+        if index == 0:
+            replacement = (
+                replace(record, case_id="different-case")
+                if field == "case_id"
+                else replace(record, seed=record.seed + 1)
+            )
+            changed.append(replacement)
+        else:
+            changed.append(record)
+    right_records = tuple(
+        replace(
+            record,
+            episode_id=f"coordinate-right-{record.episode_id}",
+            candidate_id="coordinate-right-candidate",
+        )
+        for record in changed
+    )
+    right = ReportDocument(
+        replace(left.context, report_id=f"coordinate-right-{field}"),
+        aggregate_metrics(right_records),
+        episode_records=right_records,
+    )
+
+    with pytest.raises(ReportError) as raised:
+        ComparisonDocument(left, right)
+    assert raised.value.reason_code is ReportIssueCode.INCOMPARABLE_RUNS
+    descriptive = ComparisonDocument(
+        left,
+        right,
+        ComparisonMode.DESCRIPTIVE_ONLY,
+    )
+    assert IncomparabilityReason.EPISODE_PAIRING in descriptive.reasons
 
 
 def test_strict_rejects_settings_but_descriptive_is_prominent() -> None:

@@ -522,7 +522,18 @@ def _same_file_state(left: os.stat_result, right: os.stat_result) -> bool:
         os.path.samestat(left, right)
         and left.st_size == right.st_size
         and left.st_mtime_ns == right.st_mtime_ns
-        and left.st_ctime_ns == right.st_ctime_ns
+        # Windows reports creation time through st_ctime and may materialize it
+        # asynchronously for a newly created file even without content mutation.
+        and (os.name == "nt" or left.st_ctime_ns == right.st_ctime_ns)
+    )
+
+
+def _same_preopen_state(left: os.stat_result, right: os.stat_result) -> bool:
+    """Allow Windows to materialize creation metadata when opening a new file."""
+    return (
+        os.path.samestat(left, right)
+        and left.st_size == right.st_size
+        and left.st_mtime_ns == right.st_mtime_ns
     )
 
 
@@ -570,15 +581,35 @@ def _read_bounded(path: Path) -> bytes:
             | getattr(os, "O_NOFOLLOW", 0)
         )
         descriptor = os.open(path, flags)
+        initially_opened = os.fstat(descriptor)
+        _require_regular_file(initially_opened)
+        post_open = _snapshot_regular_path(path)
         opened = os.fstat(descriptor)
         _require_regular_file(opened)
-        _verify_input_binding(path, before_open, opened)
+        if any(
+            not _same_preopen_state(before_open, candidate)
+            for candidate in (initially_opened, post_open, opened)
+        ) or not _same_file_state(post_open, opened):
+            raise _invalid()
+        _verify_input_binding(path, opened, opened)
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = None
             raw = stream.read(MAX_RECORD_BYTES + 1)
+            after_first_read = os.fstat(stream.fileno())
+            _require_regular_file(after_first_read)
+            _verify_input_binding(path, opened, after_first_read)
+            stream.seek(0)
+            repeated = stream.read(MAX_RECORD_BYTES + 1)
             after_read = os.fstat(stream.fileno())
             _require_regular_file(after_read)
-            _verify_input_binding(path, before_open, opened, after_read)
+            _verify_input_binding(
+                path,
+                opened,
+                after_first_read,
+                after_read,
+            )
+            if raw != repeated:
+                raise _invalid()
     except ReportError:
         raise
     except OSError, UnicodeError, ValueError:

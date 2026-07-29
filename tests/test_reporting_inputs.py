@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -56,8 +57,8 @@ from agentbench.research_tracks import (
 )
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Callable
+    from typing import BinaryIO, Self
 
     from agentbench.input_contract import JsonValue
 
@@ -296,6 +297,56 @@ def test_input_identity_is_reverified_after_the_bounded_read(
         FileSelectionInputLoader().load_rule(path)
 
     assert calls == 2
+    assert raised.value.reason_code is ReportIssueCode.INVALID_INPUT
+    assert str(raised.value) == "report.invalid_input"
+
+
+def test_bounded_reader_rejects_same_size_metadata_preserving_mutation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, _, rule = _material()
+    path = tmp_path / "rule.json"
+    raw = _rule_bytes(rule)
+    alternate = b"[" + raw[1:]
+    assert len(alternate) == len(raw)
+    path.write_bytes(raw)
+    original_fdopen = os.fdopen
+
+    class MutatingReader:
+        def __init__(self, stream: BinaryIO) -> None:
+            self.stream = stream
+            self.reads = 0
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            del exc
+            self.stream.close()
+
+        def read(self, size: int) -> bytes:
+            value = self.stream.read(size)
+            self.reads += 1
+            if self.reads == 1:
+                path.write_bytes(alternate)
+            return value
+
+        def seek(self, offset: int) -> int:
+            return self.stream.seek(offset)
+
+        def fileno(self) -> int:
+            return self.stream.fileno()
+
+    def mutating_fdopen(descriptor: int, mode: str) -> MutatingReader:
+        return MutatingReader(cast("BinaryIO", original_fdopen(descriptor, mode)))
+
+    monkeypatch.setattr(reporting_inputs, "_same_file_state", lambda *_: True)
+    monkeypatch.setattr(os, "fdopen", mutating_fdopen)
+
+    with pytest.raises(ReportError) as raised:
+        FileSelectionInputLoader().load_rule(path)
+
     assert raised.value.reason_code is ReportIssueCode.INVALID_INPUT
     assert str(raised.value) == "report.invalid_input"
 

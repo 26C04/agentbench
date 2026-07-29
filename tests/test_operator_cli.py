@@ -139,12 +139,12 @@ def test_all_commands_map_to_typed_requests(
     assert output.getvalue() == '{"ok":true}\n'
 
 
-def test_missing_service_is_stable_machine_error() -> None:
+def test_default_report_loader_returns_stable_missing_path_error() -> None:
     output = StringIO()
     result = main(["report", "missing.json"], stdout=output)
-    assert result == OperatorExitCode.SERVICE_UNAVAILABLE
+    assert result == OperatorExitCode.INPUT_OUTPUT_FAILED
     assert json.loads(output.getvalue()) == {
-        "error": {"code": "report.service_unavailable"},
+        "error": {"code": "report.input_output_failed"},
         "ok": False,
     }
 
@@ -308,6 +308,30 @@ def test_output_io_failure_removes_only_new_partial_file(
     assert not target.exists()
 
 
+def test_hard_link_race_is_rejected_before_content_is_exposed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "report.json"
+    alias = tmp_path / "report-alias.json"
+    original = operator_cli._write_all
+
+    def link_then_write(output: BinaryIO, raw: bytes) -> None:
+        try:
+            os.link(target, alias)
+        except OSError:
+            pytest.skip("hard-link creation is unavailable")
+        original(output, raw)
+
+    monkeypatch.setattr(operator_cli, "_write_all", link_then_write)
+    result, output = _execute_report_output(target, "private-rendered-content\n")
+
+    _assert_io_failure(result, output)
+    assert not target.exists()
+    assert alias.exists()
+    assert alias.read_bytes() == b""
+
+
 @pytest.mark.parametrize("tamper_kind", ["content", "size"])
 def test_written_output_size_and_hash_are_reverified(
     tmp_path: Path,
@@ -456,6 +480,63 @@ def test_service_exception_never_reflects_secret_or_path_values() -> None:
     }
     assert "credential-sentinel" not in output.getvalue()
     assert "private" not in output.getvalue()
+
+
+def test_short_stdout_write_does_not_append_mixed_error_json() -> None:
+    class _ShortWriter(StringIO):
+        def write(self, value: str) -> int:
+            super().write(value[:5])
+            return 5
+
+    output = _ShortWriter()
+    result = main(
+        ["report", "snapshot.json"],
+        stdout=output,
+        operator_service=_RecordingService(OperatorResponse('{"report":true}')),
+    )
+
+    assert result == OperatorExitCode.INPUT_OUTPUT_FAILED
+    assert output.getvalue() == '{"rep'
+    assert '"error"' not in output.getvalue()
+
+
+def test_exception_after_partial_stdout_write_does_not_leak_or_mix_json() -> None:
+    class _PartialFailureWriter(StringIO):
+        def write(self, value: str) -> int:
+            super().write(value[:4])
+            message = "private-writer-detail"
+            raise RuntimeError(message)
+
+    output = _PartialFailureWriter()
+    result = main(
+        ["report", "snapshot.json"],
+        stdout=output,
+        operator_service=_RecordingService(OperatorResponse('{"report":true}')),
+    )
+
+    assert result == OperatorExitCode.INPUT_OUTPUT_FAILED
+    assert output.getvalue() == '{"re'
+    assert '"error"' not in output.getvalue()
+
+
+def test_error_writer_exception_is_swallowed_with_stable_exit_code() -> None:
+    class _FailureWriter(StringIO):
+        def write(self, value: str) -> int:
+            del value
+            message = "private-writer-detail"
+            raise RuntimeError(message)
+
+    class _UnavailableService:
+        def execute(self, _request: OperatorRequest) -> OperatorResponse:
+            raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
+
+    result = main(
+        ["report", "snapshot.json"],
+        stdout=_FailureWriter(),
+        operator_service=_UnavailableService(),
+    )
+
+    assert result == OperatorExitCode.SERVICE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(

@@ -409,7 +409,7 @@ def _exit_code(error: ReportError) -> OperatorExitCode:
 
 
 def _write_error(error: ReportError, stdout: TextIO) -> int:
-    stdout.write(
+    serialized = (
         json.dumps(
             {
                 "error": {"code": error.reason_code.value},
@@ -421,6 +421,8 @@ def _write_error(error: ReportError, stdout: TextIO) -> int:
         )
         + "\n"
     )
+    with suppress(Exception):
+        _write_text_all(stdout, serialized)
     return int(_exit_code(error))
 
 
@@ -435,7 +437,7 @@ def _file_identity(metadata: os.stat_result) -> tuple[int, int]:
 
 
 def _require_regular_file(metadata: os.stat_result) -> None:
-    if not stat.S_ISREG(metadata.st_mode):
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1:
         raise OSError
 
 
@@ -507,9 +509,11 @@ def _remove_failed_output(
 
 
 def _write_all(output: BinaryIO, raw: bytes) -> None:
-    """Reject a short binary write instead of publishing truncated output."""
+    """Reject a short write or a hard-link alias around the opened file."""
+    _require_regular_file(os.fstat(output.fileno()))
     if output.write(raw) != len(raw):
         raise OSError
+    _require_regular_file(os.fstat(output.fileno()))
 
 
 def _opened_content_hash(output: BinaryIO) -> tuple[int, bytes]:
@@ -605,7 +609,7 @@ def _write_exclusive_utf8(path: Path, content: str) -> None:
         raise ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED) from None
 
 
-def handle_operator_command(
+def handle_operator_command(  # noqa: PLR0911
     arguments: argparse.Namespace,
     *,
     service: OperatorService | None,
@@ -640,22 +644,30 @@ def handle_operator_command(
         )
         else None
     )
-    try:
-        if output_path is None:
+    if output_path is None:
+        try:
             serialized, _ = _bounded_utf8(
                 response.content,
                 add_trailing_newline=True,
             )
+        except ReportError as error:
+            return _write_error(error, stdout)
+        try:
             _write_text_all(stdout, serialized)
-        else:
+        except Exception:  # noqa: BLE001 - output errors must not escape the CLI
+            # The writer may already have emitted a prefix. Never append a
+            # second JSON document to a potentially partial first document.
+            return int(OperatorExitCode.INPUT_OUTPUT_FAILED)
+    else:
+        try:
             _write_exclusive_utf8(output_path, response.content)
-    except ReportError as error:
-        return _write_error(error, stdout)
-    except OSError, UnicodeError, ValueError:
-        return _write_error(
-            ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED),
-            stdout,
-        )
+        except ReportError as error:
+            return _write_error(error, stdout)
+        except OSError, UnicodeError, ValueError:
+            return _write_error(
+                ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED),
+                stdout,
+            )
     return int(OperatorExitCode.SUCCESS)
 
 

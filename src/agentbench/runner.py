@@ -2161,8 +2161,58 @@ class _DurableInvocationShape:
     outcome_tool_calls: int | None
     outcome_elapsed_seconds: float | None
     accounting_matches: bool
+    run_metadata_json: str | None
     budget_state: BudgetState
     browser_events: tuple[BrowserToolEvent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedEpisodeExecution:
+    """Immutable reporting projection of one fully verified T16 artifact."""
+
+    episode: EpisodeRecord
+    plan_id: str
+    suite: SuiteMode
+    sequence: int
+    attempt: int
+    disposition: ResultDisposition
+    result_fingerprint: str
+    termination: EpisodeTermination
+    issues: tuple[RunnerIssueCode, ...]
+    run_metadata_json: str | None
+    latency_seconds: float
+    tool_calls: int
+    steps: int
+
+    def __post_init__(self) -> None:
+        """Reject forged or lossy reporting projections."""
+        _require_sha256(self.plan_id)
+        _require_sha256(self.result_fingerprint)
+        if (
+            not isinstance(self.episode, EpisodeRecord)
+            or not isinstance(self.suite, SuiteMode)
+            or type(self.sequence) is not int
+            or self.sequence < 1
+            or type(self.attempt) is not int
+            or self.attempt != 1
+            or not isinstance(self.disposition, ResultDisposition)
+            or not isinstance(self.termination, EpisodeTermination)
+            or type(self.issues) is not tuple
+            or self.issues
+            != tuple(issue for issue in RunnerIssueCode if issue in self.issues)
+            or (
+                self.run_metadata_json is not None
+                and not isinstance(self.run_metadata_json, str)
+            )
+            or type(self.latency_seconds) is not float
+            or not math.isfinite(self.latency_seconds)
+            or self.latency_seconds < 0
+            or type(self.tool_calls) is not int
+            or self.tool_calls < 0
+            or type(self.steps) is not int
+            or self.steps < 0
+        ):
+            raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
 
 
 def _durable_object(value: object, keys: frozenset[str]) -> dict[str, object]:
@@ -2204,7 +2254,7 @@ def _durable_optional_code(value: object) -> str | None:
     return code
 
 
-def _validate_agent_metadata_shape(value: object) -> None:
+def _validate_agent_metadata_shape(value: object) -> str:
     metadata = _durable_object(
         value,
         frozenset(
@@ -2307,6 +2357,13 @@ def _validate_agent_metadata_shape(value: object) -> None:
         or _SHA256_PATTERN.fullmatch(_durable_string(prompt["sha256"])) is None
     ):
         raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+    return json.dumps(
+        metadata,
+        allow_nan=False,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
 
 
 def _validate_outcome_shape(  # noqa: C901
@@ -2488,11 +2545,12 @@ def _validate_invocation_shape(  # noqa: C901, PLR0912
             outcome_tool_calls=None,
             outcome_elapsed_seconds=None,
             accounting_matches=True,
+            run_metadata_json=None,
             budget_state=budget_state,
             browser_events=events,
         )
     result = _durable_object(run_result, frozenset({"metadata", "outcome"}))
-    _validate_agent_metadata_shape(result["metadata"])
+    run_metadata_json = _validate_agent_metadata_shape(result["metadata"])
     status, reason, tool_calls, elapsed = _validate_outcome_shape(result["outcome"])
     counters_match = (
         tool_calls == budget_state.tool_calls
@@ -2505,6 +2563,7 @@ def _validate_invocation_shape(  # noqa: C901, PLR0912
         outcome_tool_calls=tool_calls,
         outcome_elapsed_seconds=elapsed,
         accounting_matches=counters_match,
+        run_metadata_json=run_metadata_json,
         budget_state=budget_state,
         browser_events=events,
     )
@@ -2808,6 +2867,280 @@ def _validate_execution_shape(  # noqa: C901, PLR0912, PLR0915
     if disposition_value != expected_disposition.value:
         raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
     return cast("dict[str, JsonValue]", execution)
+
+
+def _is_execution_artifact_record(artifact: ArtifactRecord) -> bool:
+    metadata = artifact.metadata.to_json_value()
+    return (
+        isinstance(metadata, dict)
+        and metadata.get("kind") == "runner_episode_execution"
+    )
+
+
+def _validate_storage_verdict_projection(
+    episode: EpisodeRecord,
+    *,
+    disposition: ResultDisposition,
+    termination: EpisodeTermination,
+    issues: tuple[RunnerIssueCode, ...],
+    verdict: OracleVerdict | None,
+) -> None:
+    """Recompute every storage-verdict field available from durable evidence."""
+    stored = episode.verdict.to_oracle_verdict()
+    if disposition is ResultDisposition.PASS:
+        if verdict is None or not verdict.strict_pass or stored != verdict:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        return
+
+    oracle_integrity_failed = any(
+        issue
+        in {
+            RunnerIssueCode.ACCOUNTING_MISMATCH,
+            RunnerIssueCode.OBSERVATION_FAILED,
+            RunnerIssueCode.ORACLE_FAILED,
+        }
+        for issue in issues
+    )
+    tags: tuple[SecondaryTag, ...]
+    if oracle_integrity_failed:
+        category = TerminalCategory.ORACLE_INCONSISTENCY
+        tags = (SecondaryTag.ORACLE_STATE_INCONSISTENT,)
+    elif termination in {
+        EpisodeTermination.BUDGET_EXHAUSTED,
+        EpisodeTermination.CANCELLED,
+    }:
+        category = TerminalCategory.BUDGET_EXHAUSTION
+        tags = ()
+    elif termination is EpisodeTermination.AGENT_FAILED:
+        category = TerminalCategory.ADAPTER_MODEL_FAILURE
+        tags = (SecondaryTag.MODEL_FAILURE,)
+    elif disposition is ResultDisposition.INVALID:
+        category = TerminalCategory.INFRASTRUCTURE_INVALID
+        tags = (SecondaryTag.INFRASTRUCTURE_CONFIRMED,)
+    elif verdict is not None:
+        if stored != verdict:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        return
+    else:
+        category = TerminalCategory.ORACLE_INCONSISTENCY
+        tags = (SecondaryTag.ORACLE_STATE_INCONSISTENT,)
+
+    if (
+        stored.strict_pass
+        or stored.primary_category is not category
+        or stored.secondary_tags != tags
+        or stored.safety_terminal
+        or stored.infrastructure_invalid
+        != (category is TerminalCategory.INFRASTRUCTURE_INVALID)
+        or stored.observed_mutation_count
+        != (None if verdict is None else verdict.observed_mutation_count)
+        or stored.observed_item_count
+        != (0 if verdict is None else verdict.observed_item_count)
+        or (
+            verdict is not None
+            and (
+                stored.expected_action is not verdict.expected_action
+                or stored.expected_mutation_count != verdict.expected_mutation_count
+                or stored.expected_item_count != verdict.expected_item_count
+                or stored.resilience_applied_count != verdict.resilience_applied_count
+            )
+        )
+    ):
+        raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+
+
+def load_verified_episode_executions(  # noqa: C901, PLR0915
+    store: ArtifactStore,
+    snapshot: VerifiedArtifactSnapshot,
+) -> tuple[VerifiedEpisodeExecution, ...]:
+    """Read reporting inputs only through T15's current verified snapshot API."""
+    if not isinstance(store, ArtifactStore) or not isinstance(
+        snapshot, VerifiedArtifactSnapshot
+    ):
+        raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
+    if snapshot.run is None or snapshot.manifest.environment is Environment.PRODUCTION:
+        raise RunnerError(RunnerIssueCode.INVALID_CONTRACT)
+
+    events_by_id = {event.record_id: event for event in snapshot.tool_events}
+    if len(events_by_id) != len(snapshot.tool_events):
+        raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+    execution_artifacts = tuple(
+        artifact
+        for artifact in snapshot.artifacts
+        if _is_execution_artifact_record(artifact)
+    )
+    verified: list[VerifiedEpisodeExecution] = []
+    seen_sequences: set[tuple[SuiteMode, int]] = set()
+    used_artifact_ids: set[str] = set()
+    used_event_ids: set[str] = set()
+    for episode in snapshot.episodes:
+        artifacts = tuple(
+            artifact
+            for artifact in execution_artifacts
+            if artifact.episode_id == episode.episode_id
+        )
+        if len(artifacts) != 1:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        artifact = artifacts[0]
+        if episode.artifact_record_ids != (artifact.record_id,):
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        envelope_value = store.load_verified_json_artifact(
+            snapshot,
+            artifact.record_id,
+        ).to_json_value()
+        if not isinstance(envelope_value, dict) or set(envelope_value) != {
+            "attempt",
+            "episode_id",
+            "execution",
+            "kind",
+            "plan_id",
+            "result_fingerprint",
+            "suite",
+        }:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        envelope = envelope_value
+        execution = _validate_execution_shape(envelope["execution"])
+        try:
+            suite = SuiteMode(cast("str", envelope["suite"]))
+            disposition = ResultDisposition(cast("str", execution["disposition"]))
+            termination = EpisodeTermination(
+                cast("dict[str, str]", execution["lifecycle"])["termination"]
+            )
+        except TypeError, ValueError, KeyError:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH) from None
+        plan_id = cast("str", envelope["plan_id"])
+        result_fingerprint = cast("str", envelope["result_fingerprint"])
+        _require_sha256(plan_id)
+        _require_sha256(result_fingerprint)
+        attempt = envelope["attempt"]
+        sequence = execution["sequence"]
+        metadata = artifact.metadata.to_json_value()
+        expected_outcome = {
+            ResultDisposition.PASS: OutcomeClass.SUCCESS,
+            ResultDisposition.FAILURE: OutcomeClass.FAILURE,
+            ResultDisposition.INVALID: OutcomeClass.INCOMPLETE,
+            ResultDisposition.CANCELLED: OutcomeClass.INCOMPLETE,
+        }[disposition]
+        if (
+            episode.run_id != snapshot.run.run_id
+            or episode.outcome is not expected_outcome
+            or envelope["kind"] != "runner_episode_execution"
+            or envelope["episode_id"] != episode.episode_id
+            or execution["episode_id"] != episode.episode_id
+            or execution["attempt"] != attempt
+            or execution["plan_id"] != plan_id
+            or execution["suite"] != suite.value
+            or type(attempt) is not int
+            or attempt != 1
+            or type(sequence) is not int
+            or (suite, sequence) in seen_sequences
+            or not isinstance(metadata, dict)
+            or set(metadata)
+            != {
+                "attempt",
+                "episode_id",
+                "kind",
+                "plan_id",
+                "result_fingerprint",
+                "suite",
+            }
+            or any(
+                metadata.get(key) != envelope[key]
+                for key in (
+                    "attempt",
+                    "episode_id",
+                    "kind",
+                    "plan_id",
+                    "result_fingerprint",
+                    "suite",
+                )
+            )
+            or _content_digest(
+                "episode-execution",
+                cast("JsonValue", execution),
+            )
+            != result_fingerprint
+        ):
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+
+        invocation = _validate_invocation_shape(execution["invocation"])
+        raw_issues = cast("list[str]", execution["issues"])
+        try:
+            issues = tuple(RunnerIssueCode(item) for item in raw_issues)
+            persisted_events = tuple(
+                events_by_id[record_id] for record_id in episode.tool_event_record_ids
+            )
+        except KeyError, ValueError:
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH) from None
+        browser_events = () if invocation is None else invocation.browser_events
+        if any(
+            event.run_id != snapshot.run.run_id
+            or event.episode_id != episode.episode_id
+            for event in persisted_events
+        ) or tuple(event.event.to_safe_dict() for event in persisted_events) != tuple(
+            event.to_safe_dict() for event in browser_events
+        ):
+            raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+        used_event_ids.update(episode.tool_event_record_ids)
+        parsed_verdict = _validate_verdict_shape(execution["verdict"])
+        _validate_storage_verdict_projection(
+            episode,
+            disposition=disposition,
+            termination=termination,
+            issues=issues,
+            verdict=parsed_verdict,
+        )
+        latency = (
+            0.0
+            if invocation is None
+            else invocation.outcome_elapsed_seconds
+            if invocation.outcome_elapsed_seconds is not None
+            else float(invocation.budget_state.elapsed_seconds)
+        )
+        seen_sequences.add((suite, sequence))
+        used_artifact_ids.add(artifact.record_id)
+        verified.append(
+            VerifiedEpisodeExecution(
+                episode=episode,
+                plan_id=plan_id,
+                suite=suite,
+                sequence=sequence,
+                attempt=attempt,
+                disposition=disposition,
+                result_fingerprint=result_fingerprint,
+                termination=termination,
+                issues=issues,
+                run_metadata_json=(
+                    None if invocation is None else invocation.run_metadata_json
+                ),
+                latency_seconds=latency,
+                tool_calls=(
+                    0 if invocation is None else invocation.budget_state.tool_calls
+                ),
+                steps=(
+                    0
+                    if invocation is None
+                    else sum(
+                        event.kind is BrowserEventKind.DISPATCH_STARTED
+                        for event in invocation.browser_events
+                    )
+                ),
+            )
+        )
+    if (
+        used_artifact_ids != {artifact.record_id for artifact in execution_artifacts}
+        or used_artifact_ids != {artifact.record_id for artifact in snapshot.artifacts}
+        or used_event_ids != set(events_by_id)
+        or sum(len(episode.tool_event_record_ids) for episode in snapshot.episodes)
+        != len(events_by_id)
+    ):
+        raise RunnerError(RunnerIssueCode.ACCOUNTING_MISMATCH)
+    return tuple(
+        sorted(
+            verified,
+            key=lambda item: (item.suite.value, item.sequence, item.episode.episode_id),
+        )
+    )
 
 
 class RunnerArtifactLedger:
@@ -3980,6 +4313,7 @@ __all__ = [
     "RunnerArtifactLedger",
     "RunnerError",
     "RunnerIssueCode",
+    "VerifiedEpisodeExecution",
     "arbitrate_budgets",
     "assess_resume",
     "compare_fingerprints",
@@ -3990,6 +4324,7 @@ __all__ = [
     "execute_run",
     "execute_suite",
     "freeze_run_plan",
+    "load_verified_episode_executions",
     "reconcile_results",
     "remaining_episodes",
     "suite_ledger_run_id",

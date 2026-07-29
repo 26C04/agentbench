@@ -18,26 +18,40 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 from agentbench.metrics import (
     METRICS_SCHEMA_VERSION,
+    AvailableBootstrap,
     AvailableDistribution,
+    AvailableMcNemar,
     AvailableRate,
     AvailableRateDelta,
+    BinaryPairObservation,
+    EpisodeMetricRecord,
+    MetricsError,
     MetricsReport,
+    PairIdentifier,
     ProfileGroup,
     ResultAvailability,
+    ScalarPairObservation,
     StratumMetrics,
+    UnavailableBootstrap,
     UnavailableDistribution,
+    UnavailableMcNemar,
     UnavailableRate,
     UnavailableRateDelta,
+    aggregate_metrics,
+    paired_bootstrap_delta,
+    paired_mcnemar_exact,
 )
 from agentbench.research_tracks import (
     CandidateResultRecord,
     CandidateSelectionDecision,
+    DatasetSplit,
     ExperimentManifest,
     ResearchContractError,
     ResearchTrack,
     SelectionRule,
     select_best_candidate,
 )
+from agentbench.resilience import SuiteMode
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -52,8 +66,8 @@ if TYPE_CHECKING:
 type JsonScalar = bool | float | int | str | None
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 
-REPORT_SCHEMA_VERSION = 1
-REPORT_VERSION = "1.0.0"
+REPORT_SCHEMA_VERSION = 2
+REPORT_VERSION = "2.0.0"
 METRIC_DEFINITIONS_VERSION = 1
 MAX_RENDERED_REPORT_BYTES = 4 * 1024 * 1024
 _METRIC_DEFINITIONS = (
@@ -108,7 +122,11 @@ _METRIC_DEFINITIONS = (
     ),
     (
         "resource_distributions",
-        "Count, total, mean, range, median, and 95th percentile for resources.",
+        (
+            "Count, total, mean, range, median, and 95th percentile for resources; "
+            "when raw steps are unavailable, steps are the durable admitted-browser-"
+            "dispatch count and retries are the T16 single-attempt count."
+        ),
     ),
     (
         "token_usage_missingness",
@@ -122,6 +140,7 @@ _VERSION_PATTERN = re.compile(
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
 )
 _COMMIT_PATTERN = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _ANONYMOUS_ID_PATTERN = re.compile(r"^anon-[a-z0-9]{16,64}$")
 
 
@@ -222,6 +241,7 @@ class ReportContext:
 
     report_id: str
     created_at: datetime
+    simulator_id: str
     simulator_version: str
     browser_name: str
     browser_version: str
@@ -236,6 +256,7 @@ class ReportContext:
         _canonical_timestamp(self.created_at)
         _require_version(self.simulator_version)
         _require_identifier(self.browser_name)
+        _require_identifier(self.simulator_id)
         _require_version(self.browser_version)
         _require_identifier(self.policy_id)
         _require_version(self.policy_version)
@@ -266,9 +287,74 @@ class ReportContext:
                 "version": self.policy_version,
             },
             "report_id": self.report_id,
-            "simulator_version": self.simulator_version,
+            "simulator": {
+                "id": self.simulator_id,
+                "version": self.simulator_version,
+            },
             "source_commit": self.source_commit,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodePairingCoordinate:
+    """Exact logical episode identity retained privately for paired inference."""
+
+    episode_id: str
+    scenario_id: str
+    case_id: str
+    profile_id: str
+    split: DatasetSplit
+    visibility: str
+    suite: SuiteMode
+    suite_version: str
+    repeat: int
+    seed: int
+    manifest_fingerprint: str
+    episode_fingerprint: str
+
+    def __post_init__(self) -> None:
+        """Reject partial, weak, or noncanonical pairing identities."""
+        for value in (
+            self.episode_id,
+            self.scenario_id,
+            self.case_id,
+            self.profile_id,
+            self.visibility,
+        ):
+            _require_identifier(value)
+        _require_version(self.suite_version)
+        if (
+            not isinstance(self.split, DatasetSplit)
+            or not isinstance(self.suite, SuiteMode)
+            or self.visibility not in {"hidden", "public"}
+            or type(self.repeat) is not int
+            or self.repeat < 0
+            or type(self.seed) is not int
+            or self.seed < 0
+            or type(self.manifest_fingerprint) is not str
+            or _SHA256_PATTERN.fullmatch(self.manifest_fingerprint) is None
+            or type(self.episode_fingerprint) is not str
+            or _SHA256_PATTERN.fullmatch(self.episode_fingerprint) is None
+        ):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
+
+    def logical_identity(
+        self,
+    ) -> tuple[str, str, str, str, str, str, str, int, int, str, str]:
+        """Return the exact run-independent coordinate used for pairing."""
+        return (
+            self.scenario_id,
+            self.case_id,
+            self.profile_id,
+            self.split.value,
+            self.visibility,
+            self.suite.value,
+            self.suite_version,
+            self.repeat,
+            self.seed,
+            self.manifest_fingerprint,
+            self.episode_fingerprint,
+        )
 
 
 def _rate_value(rate: RateResult) -> dict[str, JsonValue]:
@@ -364,18 +450,36 @@ def _manifest_coordinates(
 
 def _episode_coordinates(
     stratum: StratumMetrics,
-) -> tuple[tuple[str, int, str, str], ...]:
+) -> tuple[tuple[str, str, int, int, str, str, str, str], ...]:
     return tuple(
         sorted(
             (
                 episode.scenario_id,
+                episode.case_id,
                 episode.repeat,
+                episode.seed,
+                episode.split.value,
                 episode.profile_group.value,
                 episode.suite.value,
+                episode.manifest_fingerprint,
             )
             for episode in stratum.provenance.episodes
         )
     )
+
+
+def _exact_episode_coordinates(
+    report: ReportDocument,
+    stratum: StratumMetrics,
+) -> tuple[tuple[object, ...], ...]:
+    if report.pairing_coordinates:
+        return tuple(
+            sorted(
+                coordinate.logical_identity()
+                for coordinate in report.pairing_coordinates
+            )
+        )
+    return tuple(tuple(item) for item in _episode_coordinates(stratum))
 
 
 def _validate_repeat_completeness(stratum: StratumMetrics) -> None:
@@ -570,9 +674,15 @@ def _shared_run_value(
             "temperature": float(metadata.generation_settings.temperature),
             "top_p": float(metadata.generation_settings.top_p),
         },
-        "model": {"id": anonymize("model", model_identity)},
+        "model": {
+            "id": anonymize(
+                "model", hashlib.sha256(model_identity.encode()).hexdigest()
+            )
+        },
         "prompt": {
-            "id": anonymize("prompt", prompt_identity),
+            "id": anonymize(
+                "prompt", hashlib.sha256(prompt_identity.encode()).hexdigest()
+            ),
             "version": metadata.prompt.version,
         },
         "schema_version": metadata.schema_version,
@@ -627,17 +737,64 @@ class ReportDocument:
 
     context: ReportContext
     metrics: MetricsReport
+    episode_records: tuple[EpisodeMetricRecord, ...] = ()
+    pairing_coordinates: tuple[EpisodePairingCoordinate, ...] = ()
     schema_version: int = REPORT_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
         """Validate completeness before any formatter sees the records."""
         if (
             not isinstance(self.context, ReportContext)
+            or type(self.episode_records) is not tuple
+            or any(
+                not isinstance(record, EpisodeMetricRecord)
+                for record in self.episode_records
+            )
+            or type(self.pairing_coordinates) is not tuple
+            or any(
+                not isinstance(coordinate, EpisodePairingCoordinate)
+                for coordinate in self.pairing_coordinates
+            )
             or type(self.schema_version) is not int
             or self.schema_version != REPORT_SCHEMA_VERSION
         ):
             raise ReportError(ReportIssueCode.INVALID_INPUT)
         _validate_report(self.metrics)
+        record_ids = tuple(sorted(record.episode_id for record in self.episode_records))
+        coordinate_ids = tuple(
+            sorted(coordinate.episode_id for coordinate in self.pairing_coordinates)
+        )
+        if self.pairing_coordinates and coordinate_ids != record_ids:
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
+        record_by_id = {record.episode_id: record for record in self.episode_records}
+        for coordinate in self.pairing_coordinates:
+            record = record_by_id[coordinate.episode_id]
+            expected_profile_group = (
+                ProfileGroup.HOLDOUT
+                if coordinate.split is DatasetSplit.FINAL
+                else ProfileGroup.KNOWN
+            )
+            if (
+                coordinate.scenario_id != record.scenario_id
+                or coordinate.case_id != record.case_id
+                or coordinate.split is not record.split
+                or coordinate.suite is not record.suite
+                or coordinate.suite_version != record.suite_version
+                or coordinate.repeat != record.repeat
+                or coordinate.seed != record.seed
+                or coordinate.manifest_fingerprint != record.manifest_fingerprint
+                or record.profile_group is not expected_profile_group
+            ):
+                raise ReportError(ReportIssueCode.INVALID_INPUT)
+        if (
+            self.episode_records
+            and aggregate_metrics(
+                self.episode_records,
+                settings=self.metrics.provenance.settings,
+            )
+            != self.metrics
+        ):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
 
     def to_json_value(self) -> dict[str, JsonValue]:
         """Project every research metric without recomputation or rounding."""
@@ -829,7 +986,14 @@ def _comparison_reasons(
     )
     differ(
         IncomparabilityReason.SIMULATOR,
-        left.context.simulator_version != right.context.simulator_version,
+        (
+            left.context.simulator_id,
+            left.context.simulator_version,
+        )
+        != (
+            right.context.simulator_id,
+            right.context.simulator_version,
+        ),
     )
     differ(
         IncomparabilityReason.BROWSER,
@@ -883,9 +1047,217 @@ def _comparison_reasons(
     )
     differ(
         IncomparabilityReason.EPISODE_PAIRING,
-        _episode_coordinates(left_stratum) != _episode_coordinates(right_stratum),
+        _exact_episode_coordinates(left, left_stratum)
+        != _exact_episode_coordinates(right, right_stratum),
     )
     return tuple(reasons)
+
+
+def _mcnemar_value(
+    result: AvailableMcNemar | UnavailableMcNemar,
+) -> dict[str, JsonValue]:
+    common: dict[str, JsonValue] = {
+        "availability": result.availability.value,
+        "method": result.method.value,
+        "pair_count": result.pair_count,
+    }
+    if isinstance(result, UnavailableMcNemar):
+        return {**common, "reason": result.reason.value}
+    return {
+        **common,
+        "both_fail": result.both_fail,
+        "both_pass": result.both_pass,
+        "discordant_count": result.discordant_count,
+        "left_only_pass": result.left_only_pass,
+        "p_value": result.p_value,
+        "qualification": result.qualification.value,
+        "right_only_pass": result.right_only_pass,
+    }
+
+
+def _bootstrap_value(
+    result: AvailableBootstrap | UnavailableBootstrap,
+) -> dict[str, JsonValue]:
+    common: dict[str, JsonValue] = {
+        "availability": result.availability.value,
+        "direction": result.direction.value,
+        "pair_count": result.pair_count,
+        "settings": {
+            "confidence_level": result.settings.confidence_level,
+            "iterations": result.settings.iterations,
+            "method": result.settings.method.value,
+            "seed": result.settings.seed,
+        },
+    }
+    if isinstance(result, UnavailableBootstrap):
+        return {**common, "reason": result.reason.value}
+    return {
+        **common,
+        "lower": result.lower,
+        "observed_delta": result.observed_delta,
+        "qualification": result.qualification.value,
+        "upper": result.upper,
+    }
+
+
+def _paired_identifier(
+    report: ReportDocument,
+    record: EpisodeMetricRecord,
+) -> PairIdentifier:
+    exact = next(
+        (
+            coordinate
+            for coordinate in report.pairing_coordinates
+            if coordinate.episode_id == record.episode_id
+        ),
+        None,
+    )
+    if report.pairing_coordinates and exact is None:
+        raise ReportError(ReportIssueCode.INVALID_INPUT)
+    coordinate: object = (
+        exact.logical_identity()
+        if exact is not None
+        else (
+            record.scenario_id,
+            record.case_id,
+            record.profile_group.value,
+            record.split.value,
+            record.suite.value,
+            record.suite_version,
+            record.repeat,
+            record.seed,
+            record.manifest_fingerprint,
+        )
+    )
+    scenario_id = hashlib.sha256(
+        json.dumps(coordinate, separators=(",", ":"), sort_keys=True).encode()
+    ).hexdigest()
+    return PairIdentifier(
+        scenario_id=scenario_id,
+        repeat=record.repeat,
+    )
+
+
+def _resource_available(report: ReportDocument, name: str) -> bool:
+    return not any(
+        limitation.startswith(f"{name}-") for limitation in report.context.limitations
+    )
+
+
+def _resource_unavailability_reason(
+    left: ReportDocument,
+    right: ReportDocument,
+    name: str,
+) -> str | None:
+    if _resource_available(left, name) and _resource_available(right, name):
+        return None
+    if name == "token_usage":
+        return "provider_not_reported"
+    return "derived_measurement_not_inferential"
+
+
+def _paired_inference(
+    left: ReportDocument,
+    right: ReportDocument,
+) -> dict[str, JsonValue]:
+    if not left.episode_records or not right.episode_records:
+        return {
+            "availability": "unavailable",
+            "reason": "raw_episode_records_missing",
+        }
+    left_track = _single_stratum(left).key.track
+    right_track = _single_stratum(right).key.track
+    left_binary = tuple(
+        BinaryPairObservation(
+            identifier=_paired_identifier(left, record),
+            source_id=left.context.report_id,
+            track=left_track,
+            passed=record.verdict.strict_pass,
+        )
+        for record in left.episode_records
+    )
+    right_binary = tuple(
+        BinaryPairObservation(
+            identifier=_paired_identifier(right, record),
+            source_id=right.context.report_id,
+            track=right_track,
+            passed=record.verdict.strict_pass,
+        )
+        for record in right.episode_records
+    )
+    settings = left.metrics.provenance.settings
+    resources: dict[str, JsonValue] = {}
+    accessors: tuple[
+        tuple[str, Callable[[EpisodeMetricRecord], int | float | None]], ...
+    ] = (
+        ("latency_seconds", lambda record: record.measurements.latency_seconds),
+        ("tool_calls", lambda record: record.measurements.tool_calls),
+        ("steps", lambda record: record.measurements.steps),
+        ("token_usage", lambda record: record.measurements.token_usage),
+        ("retries", lambda record: record.measurements.retries),
+    )
+    try:
+        outcome = paired_mcnemar_exact(
+            left_binary,
+            right_binary,
+            settings=settings,
+        )
+        for name, accessor in accessors:
+            unavailable_reason = _resource_unavailability_reason(left, right, name)
+            if unavailable_reason is not None:
+                resources[name] = {
+                    "availability": "unavailable",
+                    "reason": unavailable_reason,
+                }
+                continue
+            left_values = tuple(accessor(record) for record in left.episode_records)
+            right_values = tuple(accessor(record) for record in right.episode_records)
+            if any(value is None for value in (*left_values, *right_values)):
+                resources[name] = {
+                    "availability": "unavailable",
+                    "reason": "missing_token_usage",
+                }
+                continue
+            left_scalar = tuple(
+                ScalarPairObservation(
+                    identifier=_paired_identifier(left, record),
+                    source_id=left.context.report_id,
+                    track=left_track,
+                    value=float(cast("int | float", value)),
+                )
+                for record, value in zip(
+                    left.episode_records,
+                    left_values,
+                    strict=True,
+                )
+            )
+            right_scalar = tuple(
+                ScalarPairObservation(
+                    identifier=_paired_identifier(right, record),
+                    source_id=right.context.report_id,
+                    track=right_track,
+                    value=float(cast("int | float", value)),
+                )
+                for record, value in zip(
+                    right.episode_records,
+                    right_values,
+                    strict=True,
+                )
+            )
+            resources[name] = _bootstrap_value(
+                paired_bootstrap_delta(
+                    left_scalar,
+                    right_scalar,
+                    settings=settings,
+                )
+            )
+    except MetricsError:
+        raise ReportError(ReportIssueCode.INVALID_INPUT) from None
+    return {
+        "availability": "available",
+        "resource_deltas_left_minus_right": resources,
+        "strict_pass_mcnemar": _mcnemar_value(outcome),
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -937,7 +1309,7 @@ class ComparisonDocument:
             difference = (
                 left_stratum.strict_pass.estimate - right_stratum.strict_pass.estimate
             )
-        return {
+        value: dict[str, JsonValue] = {
             "disposition": self.disposition.value,
             "incomparability_reasons": [reason.value for reason in self.reasons],
             "left": {
@@ -956,6 +1328,9 @@ class ComparisonDocument:
             "schema_version": self.schema_version,
             "strict_pass_difference_left_minus_right": difference,
         }
+        if self.disposition is ComparisonDisposition.COMPARABLE:
+            value["paired_inference"] = _paired_inference(self.left, self.right)
+        return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -1140,7 +1515,10 @@ def _report_markdown(document: ReportDocument) -> str:
         f"- Report: `{document.context.report_id}`",
         f"- Created: `{_canonical_timestamp(document.context.created_at)}`",
         f"- Source commit: `{document.context.source_commit}`",
-        f"- Simulator: `{document.context.simulator_version}`",
+        (
+            f"- Simulator: `{document.context.simulator_id} "
+            f"{document.context.simulator_version}`"
+        ),
         (
             f"- Browser: `{document.context.browser_name} "
             f"{document.context.browser_version}`"
@@ -1319,6 +1697,70 @@ def _report_markdown(document: ReportDocument) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _paired_inference_markdown(inference: dict[str, JsonValue]) -> list[str]:
+    if inference.get("availability") != "available":
+        return [
+            "",
+            "## Paired inference",
+            "",
+            f"Unavailable: `{inference.get('reason')}`.",
+        ]
+    mcnemar = cast("dict[str, JsonValue]", inference["strict_pass_mcnemar"])
+    lines = [
+        "",
+        "## Paired inference",
+        "",
+        "### Exact McNemar strict-pass test",
+        "",
+        (
+            "| Pairs | Both pass | Both fail | Left only | Right only | "
+            "Discordant | p | Method | Qualification |"
+        ),
+        "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+        (
+            f"| {mcnemar['pair_count']} | {mcnemar['both_pass']} | "
+            f"{mcnemar['both_fail']} | {mcnemar['left_only_pass']} | "
+            f"{mcnemar['right_only_pass']} | {mcnemar['discordant_count']} | "
+            f"{_number(mcnemar['p_value'])} | {mcnemar['method']} | "
+            f"{mcnemar['qualification']} |"
+        ),
+        "",
+        "### Paired bootstrap resource deltas (left minus right)",
+        "",
+        (
+            "| Resource | Availability | Pairs | Delta | Lower | Upper | Method | "
+            "Iterations | Seed | Confidence | Qualification | Reason |"
+        ),
+        (
+            "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | "
+            "---: | --- | --- |"
+        ),
+    ]
+    resources = cast(
+        "dict[str, JsonValue]",
+        inference["resource_deltas_left_minus_right"],
+    )
+    for name in sorted(resources):
+        result = cast("dict[str, JsonValue]", resources[name])
+        if result.get("availability") != "available":
+            lines.append(
+                f"| {name} | unavailable | 0 | unavailable | unavailable | "
+                "unavailable | - | - | - | - | - | "
+                f"{result.get('reason')} |"
+            )
+            continue
+        settings = cast("dict[str, JsonValue]", result["settings"])
+        lines.append(
+            f"| {name} | available | {result['pair_count']} | "
+            f"{_number(result['observed_delta'])} | "
+            f"{_number(result['lower'])} | {_number(result['upper'])} | "
+            f"{settings['method']} | {settings['iterations']} | "
+            f"{settings['seed']} | {_number(settings['confidence_level'])} | "
+            f"{result['qualification']} | - |"
+        )
+    return lines
+
+
 def _comparison_markdown(document: ComparisonDocument) -> str:
     value = document.to_json_value()
     left = cast("dict[str, JsonValue]", value["left"])
@@ -1363,6 +1805,11 @@ def _comparison_markdown(document: ComparisonDocument) -> str:
             ),
         ]
     )
+    if document.disposition is ComparisonDisposition.COMPARABLE:
+        inference = value.get("paired_inference")
+        if not isinstance(inference, dict):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
+        lines.extend(_paired_inference_markdown(inference))
     return "\n".join(lines) + "\n"
 
 
@@ -1449,6 +1896,7 @@ __all__ = [
     "ComparisonDisposition",
     "ComparisonDocument",
     "ComparisonMode",
+    "EpisodePairingCoordinate",
     "IdentifierAnonymizer",
     "IncomparabilityReason",
     "OutputFormat",

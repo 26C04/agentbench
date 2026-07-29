@@ -28,6 +28,7 @@ from agentbench.operator_cli import (
     add_operator_parsers,
     handle_operator_command,
 )
+from agentbench.operator_services import default_operator_service
 from agentbench.research_cli import (
     add_research_registry_parsers,
     handle_research_registry_command,
@@ -161,6 +162,8 @@ def main(  # noqa: PLR0913
         "select",
         "smoke",
     }:
+        if operator_service is None:
+            operator_service = default_operator_service()
         return handle_operator_command(
             arguments,
             service=operator_service,
