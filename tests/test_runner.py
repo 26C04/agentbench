@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from io import StringIO
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -53,6 +53,10 @@ from agentbench.browser_contract import (
 )
 from agentbench.cli import main as cli_main
 from agentbench.dataset import Scenario, load_manifest
+from agentbench.execution_safety import (
+    RunnerProcessControl,
+    RunnerSafetyControls,
+)
 from agentbench.fake_agents import (
     AbstainingFakeAgent,
     FailingFakeAgent,
@@ -61,9 +65,17 @@ from agentbench.fake_agents import (
     LoopingFakeAgent,
     PerfectFakeAgent,
 )
+from agentbench.isolation import (
+    AgentProcessLaunch,
+    IsolationConfiguration,
+    IsolationResource,
+    IsolationRole,
+    build_agent_environment,
+)
 from agentbench.operator_services import (
     ArtifactReportLoader,
     RunnerExecutionBundle,
+    VerifiedInputSnapshot,
     default_operator_service,
 )
 from agentbench.oracle import (
@@ -3699,6 +3711,93 @@ def _operator_parent(
     )
 
 
+def _operator_process_control() -> RunnerProcessControl:
+    configuration = IsolationConfiguration(
+        accounts=(
+            (IsolationRole.RUNNER, "HOST\\Runner"),
+            (IsolationRole.AGENT, "HOST\\Agent"),
+            (IsolationRole.REVIEWER, "HOST\\Reviewer"),
+        ),
+        resources=tuple(
+            (
+                resource,
+                PureWindowsPath(f"D:\\Final\\{resource.value.replace('_', '-')}"),
+            )
+            for resource in IsolationResource
+        ),
+    )
+    return RunnerProcessControl(
+        isolation_configuration=configuration,
+        allowed_environment_names=("ComSpec",),
+    )
+
+
+class _ProcessInvoker(StaticInvoker):
+    def __init__(
+        self,
+        invocation: AgentInvocation,
+        launch: AgentProcessLaunch,
+    ) -> None:
+        super().__init__(invocation)
+        self.agent_process_launch = launch
+
+    def cleanup_agent_processes(self) -> bool:
+        return True
+
+
+def _operator_agent_launch() -> AgentProcessLaunch:
+    source = {
+        "ComSpec": "C:\\Windows\\System32\\cmd.exe",
+        "PRIVATE_TOKEN": "credential-sentinel",
+    }
+    return AgentProcessLaunch(
+        executable="C:\\AgentBench\\agent.exe",
+        arguments=(),
+        working_directory=PureWindowsPath("C:\\AgentBench\\work"),
+        environment=build_agent_environment(source, allowed_names=("ComSpec",)),
+    )
+
+
+def test_execution_bundle_rejects_detached_process_controller() -> None:
+    """Bind process probing and cleanup to the invoker that executes the agent."""
+    plan = _single_suite_plan(
+        "episode-detached-controller",
+        run_id="run-detached-controller",
+    )
+    parent, sanitizer = _operator_parent(
+        plan,
+        candidate_id="candidate-detached-controller",
+    )
+    invocation = AgentInvocation(None, True, BudgetState())
+    actual_invoker = _ProcessInvoker(invocation, _operator_agent_launch())
+    detached = _ProcessInvoker(invocation, _operator_agent_launch())
+    dependencies = ExecutionDependencies(
+        AbstainingFakeAgent(),
+        actual_invoker,
+        cast("EpisodeRuntime", Runtime(FakeBrowser())),
+    )
+
+    def _bundle(controller: _ProcessInvoker) -> RunnerExecutionBundle:
+        return RunnerExecutionBundle(
+            parent_run=parent,
+            plan=plan,
+            suite=SuiteMode.STANDARD,
+            dependencies=dependencies,
+            sanitizer=sanitizer,
+            safety=RunnerSafetyControls(process=_operator_process_control()),
+            process_controller=controller,
+        )
+
+    with pytest.raises(ReportError) as raised:
+        _bundle(detached)
+    assert raised.value.reason_code is ReportIssueCode.INVALID_INPUT
+
+    accepted = _bundle(actual_invoker)
+    assert cast("object", accepted.process_controller) is cast(
+        "object", accepted.dependencies.invoker
+    )
+
+
 @dataclass(slots=True)
 class _OperatorProvider:
     plan: FrozenRunPlan
@@ -3707,17 +3806,21 @@ class _OperatorProvider:
     probe_calls: int = 0
     load_calls: int = 0
 
-    def probe(self, config: Path, environment: Environment) -> None:
-        assert config.is_file()
+    def probe(
+        self,
+        config: VerifiedInputSnapshot,
+        environment: Environment,
+    ) -> None:
+        assert config.content == b"{}"
         assert environment is Environment.BENCHMARK
         self.probe_calls += 1
 
     def load(
         self,
-        plan: Path,
+        plan: VerifiedInputSnapshot,
         environment: Environment,
     ) -> RunnerExecutionBundle:
-        assert plan.is_file()
+        assert plan.content == b"{}"
         assert environment is Environment.BENCHMARK
         self.load_calls += 1
         return RunnerExecutionBundle(

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "accounts": {
+    "runner": "EXAMPLE-HOST\\ABFinalRunner",
+    "agent": "EXAMPLE-HOST\\ABFinalAgent",
+    "reviewer": "EXAMPLE-HOST\\ABFinalReviewer"
+  },
+  "resources": {
+    "holdout_package": "D:\\AgentBenchFinal\\holdout",
+    "ground_truth": "D:\\AgentBenchFinal\\ground-truth",
+    "simulator_state": "D:\\AgentBenchFinal\\simulator-state",
+    "browser_profile": "D:\\AgentBenchFinal\\browser-profile",
+    "raw_traces": "D:\\AgentBenchFinal\\raw-traces",
+    "aggregate_output": "D:\\AgentBenchFinal\\aggregate"
+  }
+}

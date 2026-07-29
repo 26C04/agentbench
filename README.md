@@ -45,6 +45,7 @@ provider-specific integrations and remaining work packages remain in progress.
 - [Ollama adapter and bounded tool loop](docs/ollama-adapter.md)
 - [Research registries and experiment tracks](docs/research-registries.md)
 - [Metrics and statistical comparisons](docs/metrics-and-statistical-comparisons.md)
+- [Final-evaluation isolation and staging readiness](docs/final-evaluation-isolation-and-staging.md)
 - [Stability assessment protocol](adr/0002-stability-assessment-protocol.md)
 - [Implementation plan](tasks/README.md)
 

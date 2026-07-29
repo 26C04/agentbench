@@ -2,14 +2,31 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import stat
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import InitVar, dataclass
+from dataclasses import field as dataclass_field
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Protocol, cast
 
 from agentbench.artifact_core import ArtifactError, ArtifactErrorCode
+from agentbench.execution_safety import (
+    AgentProcessController,
+    ExecutionSafetyError,
+    ExecutionSafetyReasonCode,
+    RunnerSafetyControls,
+    StagingApprovalProvider,
+    StagingApprovalRequest,
+    StagingSmokeControls,
+    execute_staging_smoke,
+    require_staging_approval,
+    verify_runner_safety,
+)
+from agentbench.isolation import AgentProcessLaunch
 from agentbench.metrics import (
     DatasetSplit,
     EpisodeMeasurements,
@@ -26,7 +43,7 @@ from agentbench.operator_cli import (
     RunRequest,
     SmokeRequest,
 )
-from agentbench.policy import Environment
+from agentbench.policy import CommitPolicy, Environment
 from agentbench.reporting import (
     EpisodePairingCoordinate,
     ReportContext,
@@ -57,10 +74,12 @@ from agentbench.runner import (
     execute_persisted_suite,
     load_verified_episode_executions,
 )
+from agentbench.staging import StagingSmokeOutcome, StagingTarget
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
     from pathlib import Path
+    from typing import BinaryIO, NoReturn
 
     from agentbench.input_contract import JsonValue
 
@@ -68,6 +87,9 @@ if TYPE_CHECKING:
 _CAMPAIGN_KEY_ENV = "AGENTBENCH_CAMPAIGN_KEY_HEX"
 _MIN_CAMPAIGN_KEY_HEX_LENGTH = 64
 _CAMPAIGN_KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
+_INPUT_HASH_CHUNK_BYTES = 64 * 1024
+_MAX_OPERATOR_INPUT_BYTES = 8 * 1024 * 1024
+_ENVIRONMENT_PAIR_SIZE = 2
 _SUITE_CONFIGURATION_FIELDS = frozenset(
     {
         "episodes",
@@ -132,6 +154,10 @@ def _invalid() -> ReportError:
     return ReportError(ReportIssueCode.INVALID_INPUT)
 
 
+def _same_object(left: object, right: object) -> bool:
+    return left is right
+
+
 def _object(value: object, fields: frozenset[str]) -> dict[str, object]:
     if not isinstance(value, dict) or set(value) != fields:
         raise _invalid()
@@ -186,6 +212,129 @@ def _snapshot_directory(path: Path) -> os.stat_result:
     ):
         raise ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED)
     return second
+
+
+def _raise_execution_safety(
+    reason_code: ExecutionSafetyReasonCode,
+) -> NoReturn:
+    raise ExecutionSafetyError(reason_code)
+
+
+def _raise_invalid_input() -> NoReturn:
+    raise ReportError(ReportIssueCode.INVALID_INPUT)
+
+
+def _read_bounded_input(stream: BinaryIO) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while chunk := stream.read(_INPUT_HASH_CHUNK_BYTES):
+        total += len(chunk)
+        if total > _MAX_OPERATOR_INPUT_BYTES:
+            raise ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED)
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+type _ProcessEnvironmentSnapshot = tuple[tuple[str, str], ...]
+
+
+def _validated_process_environment_pairs(
+    value: object,
+) -> _ProcessEnvironmentSnapshot:
+    if not isinstance(value, tuple) or any(
+        type(item) is not tuple
+        or len(item) != _ENVIRONMENT_PAIR_SIZE
+        or type(item[0]) is not str
+        or not item[0]
+        or type(item[1]) is not str
+        for item in value
+    ):
+        raise ReportError(ReportIssueCode.INVALID_INPUT)
+    pairs = cast("_ProcessEnvironmentSnapshot", value)
+    folded_names = tuple(name.casefold() for name, _ in pairs)
+    if len(folded_names) != len(set(folded_names)):
+        raise ReportError(ReportIssueCode.INVALID_INPUT)
+    return pairs
+
+
+def _validate_process_environment_snapshot(
+    snapshot: object,
+) -> _ProcessEnvironmentSnapshot:
+    pairs = _validated_process_environment_pairs(snapshot)
+    folded_names = tuple(name.casefold() for name, _ in pairs)
+    if tuple(sorted(folded_names)) != folded_names:
+        raise ReportError(ReportIssueCode.INVALID_INPUT)
+    return pairs
+
+
+def _snapshot_process_environment(
+    source: Mapping[str, str],
+) -> _ProcessEnvironmentSnapshot:
+    if not isinstance(source, Mapping):
+        raise ReportError(ReportIssueCode.INVALID_INPUT)
+    try:
+        raw_snapshot = tuple(source.items())
+    except Exception:  # noqa: BLE001 - environment source is an external boundary
+        raise ReportError(ReportIssueCode.INVALID_INPUT) from None
+    pairs = _validated_process_environment_pairs(raw_snapshot)
+    return tuple(sorted(pairs, key=lambda item: item[0].casefold()))
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedInputSnapshot:
+    """Immutable bounded bytes captured from one verified operator input."""
+
+    content: bytes = dataclass_field(repr=False)
+    sha256: str = dataclass_field(repr=False)
+
+    def __post_init__(self) -> None:
+        """Reject mutable bytes and detached or forged content digests."""
+        if (
+            type(self.content) is not bytes
+            or not isinstance(self.sha256, str)
+            or hashlib.sha256(self.content).hexdigest() != self.sha256
+        ):
+            raise ReportError(ReportIssueCode.INVALID_INPUT)
+
+
+def _capture_verified_input(path: Path) -> VerifiedInputSnapshot:
+    """Double-read one bound file and return only its verified immutable bytes."""
+    try:
+        _reject_reparse_components(path)
+        with path.absolute().open("rb") as stream:
+            opened_before = os.fstat(stream.fileno())
+            first_content = _read_bounded_input(stream)
+            stream.seek(0)
+            second_content = _read_bounded_input(stream)
+            opened_after = os.fstat(stream.fileno())
+            _reject_reparse_components(path)
+            current = path.absolute().stat(follow_symlinks=False)
+    except ReportError:
+        raise
+    except OSError, ValueError:
+        raise ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED) from None
+    if (
+        not stat.S_ISREG(opened_before.st_mode)
+        or not stat.S_ISREG(opened_after.st_mode)
+        or not stat.S_ISREG(current.st_mode)
+        or opened_before.st_nlink != 1
+        or opened_after.st_nlink != 1
+        or current.st_nlink != 1
+        or not os.path.samestat(opened_before, opened_after)
+        or not os.path.samestat(opened_after, current)
+        or opened_before.st_size != len(first_content)
+        or opened_after.st_size != len(second_content)
+        or current.st_size != len(second_content)
+        or opened_before.st_mtime_ns != opened_after.st_mtime_ns
+        or opened_after.st_mtime_ns != current.st_mtime_ns
+        or opened_before.st_ctime_ns != opened_after.st_ctime_ns
+        or first_content != second_content
+    ):
+        raise ReportError(ReportIssueCode.INPUT_OUTPUT_FAILED)
+    return VerifiedInputSnapshot(
+        content=first_content,
+        sha256=hashlib.sha256(first_content).hexdigest(),
+    )
 
 
 def _verify_directory(path: Path, expected: os.stat_result) -> None:
@@ -515,83 +664,219 @@ class RunnerExecutionBundle:
     suite: SuiteMode
     dependencies: ExecutionDependencies
     sanitizer: ArtifactSanitizer
+    safety: RunnerSafetyControls = dataclass_field(default_factory=RunnerSafetyControls)
+    process_controller: AgentProcessController | None = None
 
     def __post_init__(self) -> None:
-        """Require complete T15/T16 values before any mutation is authorized."""
+        """Bind process safety to the exact invoker that executes the agent."""
         if (
             not isinstance(self.parent_run, RunRecord)
             or not isinstance(self.plan, FrozenRunPlan)
             or not isinstance(self.suite, SuiteMode)
             or type(self.dependencies) is not ExecutionDependencies
             or not isinstance(self.sanitizer, ArtifactSanitizer)
+            or not isinstance(self.safety, RunnerSafetyControls)
             or self.parent_run.run_id != self.plan.run_id
             or self.parent_run.campaign_id != self.plan.campaign_id
+            or (self.safety.process is None) != (self.process_controller is None)
+            or (
+                self.process_controller is not None
+                and not _same_object(self.dependencies.invoker, self.process_controller)
+            )
         ):
             raise ReportError(ReportIssueCode.INVALID_INPUT)
+        if self.process_controller is not None:
+            try:
+                launch = self.process_controller.agent_process_launch
+                cleanup = self.process_controller.cleanup_agent_processes
+            except Exception:  # noqa: BLE001 - deployment boundary
+                raise ReportError(ReportIssueCode.INVALID_INPUT) from None
+            if not isinstance(launch, AgentProcessLaunch) or not callable(cleanup):
+                raise ReportError(ReportIssueCode.INVALID_INPUT)
 
 
 class RunnerInputProvider(Protocol):
-    """Deployment-owned safe parser/dependency factory for run and smoke inputs."""
+    """Deployment parser/factory that receives only verified immutable bytes."""
 
-    def probe(self, config: Path, environment: Environment) -> None:
-        """Validate configuration and dependencies without mutating state."""
+    def probe(
+        self,
+        config: VerifiedInputSnapshot,
+        environment: Environment,
+    ) -> StagingSmokeControls | None:
+        """Parse the captured config without reopening an operator path."""
         ...
 
-    def load(self, plan: Path, environment: Environment) -> RunnerExecutionBundle:
-        """Load one already-approved typed execution bundle."""
+    def load(
+        self,
+        plan: VerifiedInputSnapshot,
+        environment: Environment,
+    ) -> RunnerExecutionBundle:
+        """Parse captured plan bytes without starting an agent or mutation."""
         ...
+
+
+def _staging_approval_request(
+    bundle: RunnerExecutionBundle,
+) -> StagingApprovalRequest:
+    target = bundle.safety.staging_target
+    if not isinstance(target, StagingTarget):
+        raise ExecutionSafetyError(ExecutionSafetyReasonCode.STAGING_TARGET_REQUIRED)
+    policy = target.policy
+    if policy.commit_policy is CommitPolicy.DENY:
+        raise ExecutionSafetyError(
+            ExecutionSafetyReasonCode.STAGING_RUN_REQUIRES_MUTATION_POLICY
+        )
+    episode_count = len(bundle.plan.suite(bundle.suite))
+    return StagingApprovalRequest(
+        target_id=target.target_id,
+        campaign_id=bundle.plan.campaign_id,
+        suite=bundle.suite.value,
+        episode_count=episode_count,
+        commit_policy=policy.commit_policy,
+        auto_commit=policy.commit_policy is CommitPolicy.AUTO,
+    )
+
+
+def _require_external_staging_approval(
+    bundle: RunnerExecutionBundle,
+    *,
+    provider: StagingApprovalProvider | None,
+    clock: Callable[[], datetime],
+) -> None:
+    if provider is None:
+        raise ExecutionSafetyError(ExecutionSafetyReasonCode.STAGING_APPROVAL_REQUIRED)
+    request = _staging_approval_request(bundle)
+    try:
+        evidence = provider(request)
+        now = clock()
+    except Exception:  # noqa: BLE001 - approval authority is external
+        raise ExecutionSafetyError(
+            ExecutionSafetyReasonCode.STAGING_APPROVAL_REQUIRED
+        ) from None
+    require_staging_approval(request, evidence, now=now)
 
 
 @dataclass(frozen=True, slots=True)
 class RunnerExecutionService(ExecutionService):
-    """Concrete T16 runner service with explicit external staging approval."""
+    """Concrete T16 runner service with T19 safety controls."""
 
     provider: RunnerInputProvider | None = None
-    staging_approval: Callable[[RunRequest], bool] | None = None
+    staging_approval: StagingApprovalProvider | None = None
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    process_environment: InitVar[
+        Mapping[str, str] | _ProcessEnvironmentSnapshot | None
+    ] = None
+    _runner_environment: _ProcessEnvironmentSnapshot = dataclass_field(
+        init=False,
+        repr=False,
+    )
 
-    def execute(  # noqa: C901, PLR0912
+    def __post_init__(
         self,
-        request: SmokeRequest | RunRequest,
-    ) -> OperatorResponse:
-        """Probe read-only or execute one T16 suite under fail-closed policy."""
-        if not isinstance(request, (SmokeRequest, RunRequest)):
-            raise _invalid()
-        environment = Environment(request.environment.value)
-        if isinstance(request, SmokeRequest):
-            if self.provider is None:
-                raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
-            _reject_reparse_components(request.config)
-            try:
-                self.provider.probe(request.config, environment)
-            except ReportError:
-                raise
-            except Exception:  # noqa: BLE001 - provider is an external boundary
-                raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
-            return OperatorResponse(
-                '{"environment":"'
-                + environment.value
-                + '","ok":true,"read_only":true}\n'
-            )
+        process_environment: (Mapping[str, str] | _ProcessEnvironmentSnapshot | None),
+    ) -> None:
+        """Capture the complete actual runner environment exactly once."""
+        source = os.environ if process_environment is None else process_environment
+        snapshot = (
+            _snapshot_process_environment(source)
+            if isinstance(source, Mapping)
+            else _validate_process_environment_snapshot(source)
+        )
+        object.__setattr__(
+            self,
+            "_runner_environment",
+            snapshot,
+        )
 
-        if environment is Environment.PRODUCTION:
+    def _smoke(
+        self,
+        request: SmokeRequest,
+        environment: Environment,
+    ) -> OperatorResponse:
+        if environment is Environment.PRODUCTION or self.provider is None:
             raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
-        if self.provider is None:
+        snapshot = _capture_verified_input(request.config)
+        try:
+            controls = self.provider.probe(snapshot, environment)
+            if environment is Environment.BENCHMARK:
+                if controls is not None:
+                    _raise_execution_safety(ExecutionSafetyReasonCode.INVALID_CONTRACT)
+                return OperatorResponse(
+                    '{"environment":"benchmark","ok":true,"read_only":true}\n'
+                )
+            if not isinstance(controls, StagingSmokeControls):
+                _raise_execution_safety(
+                    ExecutionSafetyReasonCode.STAGING_TARGET_REQUIRED
+                )
+            result = execute_staging_smoke(
+                controls,
+                runner_environment=self._runner_environment,
+            )
+            if result.outcome is StagingSmokeOutcome.INCIDENT_STOP:
+                _raise_execution_safety(ExecutionSafetyReasonCode.STAGING_SMOKE_FAILED)
+            content = json.dumps(
+                {
+                    "business_mutation_allowed": False,
+                    "environment": environment.value,
+                    "ok": True,
+                    "staging_smoke": result.to_safe_dict(),
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
+            return OperatorResponse(content + "\n")
+        except ReportError:
+            raise
+        except Exception:  # noqa: BLE001 - every external detail is normalized
+            raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
+
+    def _run(
+        self,
+        request: RunRequest,
+        environment: Environment,
+    ) -> OperatorResponse:
+        if (
+            environment is Environment.PRODUCTION
+            or self.provider is None
+            or (environment is Environment.STAGING and self.staging_approval is None)
+        ):
             raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
-        if environment is Environment.STAGING:
-            if self.staging_approval is None:
-                raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
-            try:
-                approved = self.staging_approval(request)
-            except Exception:  # noqa: BLE001 - external approval boundary
-                raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
-            if type(approved) is not bool or not approved:
-                raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE)
-        _reject_reparse_components(request.plan)
+        snapshot = _capture_verified_input(request.plan)
         _reject_reparse_components(request.output_root)
         try:
-            bundle = self.provider.load(request.plan, environment)
-            if bundle.parent_run.environment is not environment:
-                raise _invalid()
+            bundle = self.provider.load(snapshot, environment)
+            if (
+                not isinstance(bundle, RunnerExecutionBundle)
+                or bundle.parent_run.environment is not environment
+            ):
+                _raise_invalid_input()
+        except ReportError:
+            raise
+        except Exception:  # noqa: BLE001 - provider is an external boundary
+            raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
+
+        process_control = bundle.safety.process
+        try:
+            verify_runner_safety(
+                bundle.safety,
+                environment=environment,
+                process_controller=cast(
+                    "AgentProcessController",
+                    bundle.process_controller,
+                ),
+                runner_environment=self._runner_environment,
+                final_evaluation=any(
+                    episode.spec.split == "final"
+                    for episode in bundle.plan.suite(bundle.suite)
+                ),
+            )
+            if environment is Environment.STAGING:
+                _require_external_staging_approval(
+                    bundle,
+                    provider=self.staging_approval,
+                    clock=self.clock,
+                )
             suite_run = create_suite_run_record(
                 parent_run=bundle.parent_run,
                 plan=bundle.plan,
@@ -618,15 +903,23 @@ class RunnerExecutionService(ExecutionService):
                 dependencies=bundle.dependencies,
                 ledger=ledger,
             )
-            snapshot = store.load_latest_verified_snapshot()
+            snapshot_result = store.load_latest_verified_snapshot()
         except ReportError:
             raise
-        except ArtifactError, RunnerError, OSError, ValueError:
+        except ArtifactError, ExecutionSafetyError, RunnerError, OSError, ValueError:
             raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
+        finally:
+            if process_control is not None:
+                try:
+                    process_control.cleanup(
+                        cast("AgentProcessController", bundle.process_controller)
+                    )
+                except ExecutionSafetyError:
+                    raise ReportError(ReportIssueCode.SERVICE_UNAVAILABLE) from None
         content = json.dumps(
             {
                 "executed_episodes": len(executed),
-                "manifest_id": snapshot.manifest.manifest_id,
+                "manifest_id": snapshot_result.manifest.manifest_id,
                 "ok": True,
                 "run_id": suite_run.run_id,
                 "suite": bundle.suite.value,
@@ -636,6 +929,18 @@ class RunnerExecutionService(ExecutionService):
             sort_keys=True,
         )
         return OperatorResponse(content + "\n")
+
+    def execute(
+        self,
+        request: SmokeRequest | RunRequest,
+    ) -> OperatorResponse:
+        """Probe or run only after environment-specific safety preflight."""
+        if not isinstance(request, (SmokeRequest, RunRequest)):
+            raise _invalid()
+        environment = Environment(request.environment.value)
+        if isinstance(request, SmokeRequest):
+            return self._smoke(request, environment)
+        return self._run(request, environment)
 
 
 def _campaign_anonymizer(encoded: object) -> CampaignAnonymizer | None:
@@ -655,21 +960,21 @@ def default_operator_service(
     *,
     process_environment: Mapping[str, str] | None = None,
     execution_provider: RunnerInputProvider | None = None,
-    staging_approval: Callable[[RunRequest], bool] | None = None,
+    staging_approval: StagingApprovalProvider | None = None,
 ) -> OperatorApplicationService:
     """Build the safe default application without inventing keys or approval."""
     source = os.environ if process_environment is None else process_environment
-    try:
-        campaign_key = source.get(_CAMPAIGN_KEY_ENV)
-    except Exception:  # noqa: BLE001 - configuration mapping is untrusted
-        campaign_key = None
+    environment_snapshot = _snapshot_process_environment(source)
+    execution_service = RunnerExecutionService(
+        provider=execution_provider,
+        staging_approval=staging_approval,
+        process_environment=environment_snapshot,
+    )
+    campaign_key = dict(environment_snapshot).get(_CAMPAIGN_KEY_ENV)
     return OperatorApplicationService(
         report_loader=ArtifactReportLoader(),
         anonymizer=_campaign_anonymizer(campaign_key),
-        execution_service=RunnerExecutionService(
-            provider=execution_provider,
-            staging_approval=staging_approval,
-        ),
+        execution_service=execution_service,
     )
 
 
@@ -678,5 +983,6 @@ __all__ = [
     "RunnerExecutionBundle",
     "RunnerExecutionService",
     "RunnerInputProvider",
+    "VerifiedInputSnapshot",
     "default_operator_service",
 ]
