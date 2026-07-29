@@ -1809,3 +1809,130 @@ def test_existing_world_readable_output_root_is_rejected(tmp_path: Path) -> None
     )
     with pytest.raises(ArtifactError, match=ArtifactErrorCode.STORAGE_FAILURE.value):
         store.write(run, outcome=OutcomeClass.SUCCESS)
+
+
+def test_recover_unpublished_successor_noop_without_candidate(
+    tmp_path: Path,
+) -> None:
+    """Recovery leaves an already current verified manifest unchanged."""
+    sanitizer = make_sanitizer()
+    store = make_store(tmp_path / "recovery-noop", Environment.BENCHMARK, sanitizer)
+    run, run_entry = create_run(store, sanitizer, Environment.BENCHMARK)
+    base = make_manifest(run, (run_entry,))
+    store.write_manifest(base, outcome=OutcomeClass.INCOMPLETE)
+
+    assert not store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == base.manifest_id
+
+
+def test_recover_unpublished_successor_adopts_valid_chain_one_at_a_time(
+    tmp_path: Path,
+) -> None:
+    """Each call atomically adopts only the sole fully verified direct child."""
+    sanitizer = make_sanitizer()
+    store = make_store(tmp_path / "recovery-chain", Environment.BENCHMARK, sanitizer)
+    run, run_entry = create_run(store, sanitizer, Environment.BENCHMARK)
+    base = make_manifest(run, (run_entry,))
+    base_entry = store.write_manifest(base, outcome=OutcomeClass.INCOMPLETE)
+    successor = make_manifest(
+        run,
+        (run_entry, base_entry),
+        previous=base.manifest_id,
+        created_at=NOW + timedelta(seconds=4),
+    )
+    successor_entry = store.write(successor, outcome=OutcomeClass.INCOMPLETE)
+    grandchild = make_manifest(
+        run,
+        (run_entry, base_entry, successor_entry),
+        previous=successor.manifest_id,
+        created_at=NOW + timedelta(seconds=5),
+    )
+    store.write(grandchild, outcome=OutcomeClass.INCOMPLETE)
+
+    assert store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == successor.manifest_id
+    assert store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == grandchild.manifest_id
+    assert not store.recover_unpublished_successor()
+    assert store.load_latest_verified_snapshot().graph_verified
+
+
+def test_recover_unpublished_successor_rejects_fork_without_pointer_move(
+    tmp_path: Path,
+) -> None:
+    """Two valid direct children are ambiguous and fail closed under the lock."""
+    sanitizer = make_sanitizer()
+    store = make_store(tmp_path / "recovery-fork", Environment.BENCHMARK, sanitizer)
+    run, run_entry = create_run(store, sanitizer, Environment.BENCHMARK)
+    base = make_manifest(run, (run_entry,))
+    base_entry = store.write_manifest(base, outcome=OutcomeClass.INCOMPLETE)
+    first = make_manifest(
+        run,
+        (run_entry, base_entry),
+        previous=base.manifest_id,
+        created_at=NOW + timedelta(seconds=4),
+    )
+    second = make_manifest(
+        run,
+        (run_entry, base_entry),
+        previous=base.manifest_id,
+        created_at=NOW + timedelta(seconds=5),
+    )
+    store.write(first, outcome=OutcomeClass.INCOMPLETE)
+    store.write(second, outcome=OutcomeClass.INCOMPLETE)
+
+    with pytest.raises(ArtifactError, match=ArtifactErrorCode.IMMUTABLE_CONFLICT.value):
+        store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == base.manifest_id
+
+
+def test_recover_unpublished_successor_rejects_wrong_configuration(
+    tmp_path: Path,
+) -> None:
+    """A direct child with mismatched run configuration cannot move latest."""
+    sanitizer = make_sanitizer()
+    store = make_store(
+        tmp_path / "recovery-wrong-config",
+        Environment.BENCHMARK,
+        sanitizer,
+    )
+    run, run_entry = create_run(store, sanitizer, Environment.BENCHMARK)
+    base = make_manifest(run, (run_entry,))
+    base_entry = store.write_manifest(base, outcome=OutcomeClass.INCOMPLETE)
+    wrong = ArtifactManifest.create(
+        environment=run.environment,
+        run_record_id=run.record_id,
+        configuration_hash="f" * 64,
+        previous_manifest_id=base.manifest_id,
+        entries=(run_entry, base_entry),
+        created_at=NOW + timedelta(seconds=4),
+    )
+    store.write(wrong, outcome=OutcomeClass.INCOMPLETE)
+
+    with pytest.raises(ArtifactError, match=ArtifactErrorCode.IMMUTABLE_CONFLICT.value):
+        store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == base.manifest_id
+
+
+def test_recover_unpublished_successor_rejects_corrupt_direct_manifest(
+    tmp_path: Path,
+) -> None:
+    """A corrupt direct manifest file fails closed without moving latest."""
+    sanitizer = make_sanitizer()
+    root = tmp_path / "recovery-corrupt"
+    store = make_store(root, Environment.BENCHMARK, sanitizer)
+    run, run_entry = create_run(store, sanitizer, Environment.BENCHMARK)
+    base = make_manifest(run, (run_entry,))
+    base_entry = store.write_manifest(base, outcome=OutcomeClass.INCOMPLETE)
+    successor = make_manifest(
+        run,
+        (run_entry, base_entry),
+        previous=base.manifest_id,
+        created_at=NOW + timedelta(seconds=4),
+    )
+    store.write(successor, outcome=OutcomeClass.INCOMPLETE)
+    (root / "manifests" / f"{successor.manifest_id}.json").write_bytes(b"{}")
+
+    with pytest.raises(ArtifactError):
+        store.recover_unpublished_successor()
+    assert store.latest_manifest_id() == base.manifest_id

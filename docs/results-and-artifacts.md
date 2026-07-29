@@ -114,6 +114,17 @@ graph integrity; it does **not** mean the campaign is logically complete. T16
 must compare against its frozen run plan and expected episode count before
 claiming completion.
 
+T16 serializes each suite under a dedicated cross-process execution lease and
+publishes a unique reservation checkpoint before agent invocation. The lease is
+held through invoke, result-first publication, and the trailing checkpoint, so a
+second runner cannot convert a live attempt into an interrupted one. On restart,
+recovery is deterministic: adopt an exact complete bundle named by the
+reservation, adopt the sole verified direct manifest successor, then adopt the
+sole exact next checkpoint. A remaining unresolved reservation becomes exactly
+one `INTERRUPTED` invalid attempt. Partial, foreign, forked, or inconsistent
+records fail closed before agent invocation. Results already visible through a
+manifest are never replaced by checkpoint repair.
+
 ## Filesystem and trust boundary
 
 The platform base is `%LOCALAPPDATA%/AgentBench/artifacts` on Windows and

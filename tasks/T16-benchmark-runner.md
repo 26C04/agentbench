@@ -15,6 +15,9 @@ coupling execution to a specific agent or browser implementation.
 - Run standard and resilience suites separately with deterministic order.
 - Support safe resume from persisted checkpoints without rerunning completed
   pass@1 episodes.
+- Durably reserve pass@1 admission before invocation and hold one cross-process
+  execution lease through reservation, invocation, result publication, and checkpoint.
+- Quiesce and revoke the browser effect domain before privileged observation.
 - Treat cleanup failures as evidence, not a reason to overwrite outcomes.
 
 ## Acceptance criteria
@@ -27,6 +30,13 @@ coupling execution to a specific agent or browser implementation.
 - Resume verifies commit/protocol/dataset/environment fingerprints first.
 - A failed episode is not automatically retried or replaced.
 - Agent cancellation cannot bypass oracle capture or final policy accounting.
+- A crash in any reservation/result/checkpoint publication window either adopts the
+  sole exact successor or materializes one INVALID interrupted attempt; it never
+  invokes the episode again.
+- A complete expected orphan bundle is adoptable, while partial, foreign, forked,
+  or self-inconsistent durable state fails closed before agent invocation.
+- Browser revocation proves admission is closed, the context is closed, in-flight
+  effects are aborted, and simulator state is preserved for observation.
 
 ## Pure-function tests
 
