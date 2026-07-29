@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import InitVar, dataclass
+from datetime import timedelta
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Protocol, cast
@@ -980,6 +981,32 @@ class ArtifactStore:
     @contextmanager
     def _manifest_lock(self) -> Iterator[None]:
         target = self._safe_target("manifests/.latest.lock")
+        descriptor: int | None = None
+        try:
+            descriptor = os.open(target, os.O_RDWR | os.O_CREAT, 0o600)
+            if os.name == "nt":
+                if os.fstat(descriptor).st_size == 0:
+                    os.write(descriptor, b"0")
+                    os.fsync(descriptor)
+                os.lseek(descriptor, 0, os.SEEK_SET)
+            _set_manifest_file_lock(descriptor, unlock=False)
+            yield
+        except ArtifactError:
+            raise
+        except OSError as error:
+            raise self.normalize_os_error(error) from None
+        finally:
+            if descriptor is not None:
+                with suppress(OSError):
+                    if os.name == "nt":
+                        os.lseek(descriptor, 0, os.SEEK_SET)
+                    _set_manifest_file_lock(descriptor, unlock=True)
+                    os.close(descriptor)
+
+    @contextmanager
+    def execution_lease(self) -> Iterator[None]:
+        """Hold one OS-released exclusive execution lease for this suite root."""
+        target = self._safe_target(".execution.lock")
         descriptor: int | None = None
         try:
             descriptor = os.open(target, os.O_RDWR | os.O_CREAT, 0o600)
@@ -2229,6 +2256,496 @@ class ArtifactStore:
         if not self._pending_screenshots:
             self._screenshot_source.close()
             self._screenshot_source = None
+
+    def recover_unpublished_successor(self) -> bool:
+        """Atomically adopt the sole fully verified direct manifest successor.
+
+        Immutable records may be published before a crash prevents the mutable
+        latest pointer from advancing. Only one direct successor is unambiguous;
+        a fork fails closed and unrelated historical manifests are ignored.
+        """
+        with self._manifest_lock():
+            latest = self.latest_manifest_id()
+            directory = self._config.root / "manifests"
+            try:
+                paths = tuple(
+                    sorted(
+                        (
+                            path
+                            for path in directory.iterdir()
+                            if path.suffix == ".json" and path.name != "latest.json"
+                        ),
+                        key=lambda path: path.name,
+                    )
+                )
+            except FileNotFoundError:
+                return False
+            except OSError as error:
+                raise self.normalize_os_error(error) from None
+            candidates: list[ArtifactManifest] = []
+            for path in paths:
+                manifest_id = require_hash(path.stem)
+                manifest = parse_artifact_manifest(
+                    self._read_bytes(f"manifests/{path.name}")
+                )
+                if manifest.manifest_id != manifest_id:
+                    raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+                if (
+                    manifest.manifest_id != latest
+                    and manifest.previous_manifest_id == latest
+                ):
+                    candidates.append(manifest)
+            if len(candidates) > 1:
+                raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+            if not candidates:
+                return False
+            candidate = candidates[0]
+            verified = self._verify_manifest(candidate)
+            attachments = self._authorize_manifest_screenshots(
+                candidate,
+                verified,
+                require_pending=True,
+            )
+            self._publish_record(
+                candidate,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=False,
+            )
+            pointer = canonical_record_bytes(
+                cast(
+                    "JsonValue",
+                    {
+                        "manifest_id": candidate.manifest_id,
+                        "schema_version": SCHEMA_VERSION,
+                    },
+                )
+            )
+            self._replace_atomic(
+                self._safe_target("manifests/latest.json"),
+                pointer,
+            )
+            self._acknowledge_manifest_screenshots(attachments)
+            return True
+
+    def recover_unpublished_episode_bundle(  # noqa: C901, PLR0912, PLR0915
+        self,
+        *,
+        run_id: str,
+        episode_id: str,
+    ) -> bool:
+        """Adopt the sole complete unpublished bundle expected by a reservation.
+
+        The final EpisodeRecord is the bundle commit marker. Every referenced
+        event, artifact, and blob must be present and must account for every
+        unpublished non-manifest file. An existing direct manifest successor is
+        left for ``recover_unpublished_successor`` so recovery cannot fork it.
+        """
+        run_segment = _run_segment(run_id)
+        episode_segment = _episode_segment(episode_id)
+        with self._manifest_lock():
+            snapshot = self.load_latest_verified_snapshot()
+            if snapshot.run is None or snapshot.run.run_id != run_id:
+                raise ArtifactError(ArtifactErrorCode.INVALID_CONTRACT)
+            latest = snapshot.manifest.manifest_id
+            manifest_root = self._config.root / "manifests"
+            try:
+                manifest_paths = tuple(
+                    path
+                    for path in manifest_root.glob("*.json")
+                    if path.name != "latest.json"
+                )
+            except OSError as error:
+                raise self.normalize_os_error(error) from None
+            direct_successors = []
+            for path in manifest_paths:
+                candidate = parse_artifact_manifest(
+                    self._read_bytes(f"manifests/{path.name}")
+                )
+                if (
+                    candidate.manifest_id != latest
+                    and candidate.previous_manifest_id == latest
+                ):
+                    direct_successors.append(candidate)
+            if len(direct_successors) > 1:
+                raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+            if direct_successors:
+                return False
+
+            visible_paths = {entry.relative_path for entry in snapshot.manifest.entries}
+            extra_records: set[str] = set()
+            extra_blobs: set[str] = set()
+            try:
+                for root_name in (
+                    "episodes",
+                    "tool-events",
+                    "artifacts",
+                    "checkpoints",
+                ):
+                    root = self._config.root / root_name
+                    if root.exists():
+                        extra_records.update(
+                            path.relative_to(self._config.root).as_posix()
+                            for path in root.rglob("*.json")
+                            if path.relative_to(self._config.root).as_posix()
+                            not in visible_paths
+                        )
+                blob_root = self._config.root / "blobs"
+                if blob_root.exists():
+                    extra_blobs.update(
+                        path.relative_to(self._config.root).as_posix()
+                        for path in blob_root.rglob("*.blob")
+                        if path.relative_to(self._config.root).as_posix()
+                        not in visible_paths
+                    )
+            except OSError as error:
+                raise self.normalize_os_error(error) from None
+            expected_episode_path = f"episodes/{run_segment}/{episode_segment}.json"
+            if expected_episode_path not in extra_records:
+                return False
+            episode = parse_episode_record(self._read_bytes(expected_episode_path))
+            if (
+                episode.run_id != run_id
+                or episode.episode_id != episode_id
+                or episode.completed_at <= snapshot.manifest.created_at
+            ):
+                raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+            self._validate_policy(episode, outcome=episode.outcome)
+            self._verify_episode_references(episode)
+
+            event_records = tuple(
+                parse_tool_event_record(
+                    self._read_bytes(f"tool-events/{run_segment}/{record_id}.json")
+                )
+                for record_id in episode.tool_event_record_ids
+            )
+            artifact_records = tuple(
+                parse_artifact_metadata_record(
+                    self._read_bytes(f"artifacts/{run_segment}/{record_id}.json")
+                )
+                for record_id in episode.artifact_record_ids
+            )
+            expected_record_paths = {
+                expected_episode_path,
+                *(
+                    f"tool-events/{run_segment}/{record.record_id}.json"
+                    for record in event_records
+                ),
+                *(
+                    f"artifacts/{run_segment}/{record.record_id}.json"
+                    for record in artifact_records
+                ),
+            }
+            expected_blob_paths = {
+                f"blobs/{record.content_sha256[:2]}/{record.content_sha256}.blob"
+                for record in artifact_records
+            }
+            if (
+                extra_records != expected_record_paths
+                or not extra_blobs.issubset(expected_blob_paths)
+                or any(
+                    path not in visible_paths and path not in extra_blobs
+                    for path in expected_blob_paths
+                )
+            ):
+                raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+
+            bundle_entries: list[ManifestEntry] = []
+            for record in sorted(
+                artifact_records,
+                key=lambda item: (item.artifact_id, item.record_id),
+            ):
+                blob_path = (
+                    f"blobs/{record.content_sha256[:2]}/{record.content_sha256}.blob"
+                )
+                blob = self._read_bytes(
+                    blob_path,
+                    max_bytes=MAX_ARTIFACT_BLOB_BYTES,
+                )
+                self._preflight_blob(record, blob)
+                if blob_path not in visible_paths:
+                    bundle_entries.append(
+                        ManifestEntry(
+                            artifact_kind=(
+                                "screenshot_blob"
+                                if record.artifact_kind is ArtifactKind.SCREENSHOT
+                                else "artifact_blob"
+                            ),
+                            record_id=record.content_sha256,
+                            relative_path=blob_path,
+                            sha256=record.content_sha256,
+                            size_bytes=len(blob),
+                            schema_name=BLOB_SCHEMA_NAME,
+                            schema_version=SCHEMA_VERSION,
+                        )
+                    )
+            bundle_entries.extend(
+                self._publish_record(
+                    record,
+                    outcome=episode.outcome,
+                    verify_links=False,
+                )
+                for record in event_records
+            )
+            bundle_entries.extend(
+                self._publish_record(
+                    record,
+                    outcome=episode.outcome,
+                    verify_links=False,
+                )
+                for record in artifact_records
+            )
+            bundle_entries.append(
+                self._publish_record(
+                    episode,
+                    outcome=episode.outcome,
+                    verify_links=True,
+                )
+            )
+            previous_entry = self._publish_record(
+                snapshot.manifest,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=False,
+            )
+            manifest = ArtifactManifest.create(
+                environment=snapshot.manifest.environment,
+                run_record_id=snapshot.manifest.run_record_id,
+                configuration_hash=snapshot.manifest.configuration_hash,
+                previous_manifest_id=snapshot.manifest.manifest_id,
+                entries=(
+                    *snapshot.manifest.entries,
+                    previous_entry,
+                    *bundle_entries,
+                ),
+                created_at=episode.completed_at + timedelta(microseconds=1),
+            )
+            verified = self._verify_manifest(manifest)
+            attachments = self._authorize_manifest_screenshots(
+                manifest,
+                verified,
+                require_pending=True,
+            )
+            self._publish_record(
+                manifest,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=False,
+            )
+            pointer = canonical_record_bytes(
+                cast(
+                    "JsonValue",
+                    {
+                        "manifest_id": manifest.manifest_id,
+                        "schema_version": SCHEMA_VERSION,
+                    },
+                )
+            )
+            self._replace_atomic(
+                self._safe_target("manifests/latest.json"),
+                pointer,
+            )
+            self._acknowledge_manifest_screenshots(attachments)
+            return True
+
+    def recover_unpublished_checkpoint(self) -> bool:
+        """Adopt the sole canonical next checkpoint record after a crash.
+
+        A checkpoint is replayable metadata, unlike an unpublished episode
+        bundle. Adoption is allowed only when it is the only unpublished
+        record, has no orphan blobs, and is the exact next checkpoint in the
+        currently verified run. Runner-specific state is validated by the
+        caller immediately after adoption.
+        """
+        with self._manifest_lock():
+            snapshot = self.load_latest_verified_snapshot()
+            visible_paths = {entry.relative_path for entry in snapshot.manifest.entries}
+            extra_records: list[Path] = []
+            try:
+                for root_name in (
+                    "episodes",
+                    "tool-events",
+                    "artifacts",
+                    "checkpoints",
+                ):
+                    root = self._config.root / root_name
+                    if root.exists():
+                        extra_records.extend(
+                            path
+                            for path in root.rglob("*.json")
+                            if path.relative_to(self._config.root).as_posix()
+                            not in visible_paths
+                        )
+                blob_root = self._config.root / "blobs"
+                extra_blobs = (
+                    tuple(
+                        path
+                        for path in blob_root.rglob("*.blob")
+                        if path.relative_to(self._config.root).as_posix()
+                        not in visible_paths
+                    )
+                    if blob_root.exists()
+                    else ()
+                )
+            except OSError as error:
+                raise self.normalize_os_error(error) from None
+            if not extra_records and not extra_blobs:
+                return False
+            if (
+                extra_blobs
+                or len(extra_records) != 1
+                or extra_records[0].relative_to(self._config.root).parts[0]
+                != "checkpoints"
+            ):
+                return False
+            relative = extra_records[0].relative_to(self._config.root).as_posix()
+            checkpoint = parse_checkpoint_record(self._read_bytes(relative))
+            latest_checkpoint = (
+                None if not snapshot.checkpoints else snapshot.checkpoints[-1]
+            )
+            expected_sequence = (
+                1 if latest_checkpoint is None else latest_checkpoint.sequence + 1
+            )
+            expected_previous = (
+                None if latest_checkpoint is None else latest_checkpoint.record_id
+            )
+            if (
+                snapshot.run is None
+                or checkpoint.run_id != snapshot.run.run_id
+                or checkpoint.sequence != expected_sequence
+                or checkpoint.previous_checkpoint_id != expected_previous
+                or checkpoint.created_at < snapshot.manifest.created_at
+            ):
+                raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
+            self._verify_checkpoint(checkpoint)
+            checkpoint_entry = self._publish_record(
+                checkpoint,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=True,
+            )
+            previous_entry = self._publish_record(
+                snapshot.manifest,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=False,
+            )
+            manifest = ArtifactManifest.create(
+                environment=snapshot.manifest.environment,
+                run_record_id=snapshot.manifest.run_record_id,
+                configuration_hash=snapshot.manifest.configuration_hash,
+                previous_manifest_id=snapshot.manifest.manifest_id,
+                entries=(
+                    *snapshot.manifest.entries,
+                    previous_entry,
+                    checkpoint_entry,
+                ),
+                created_at=max(
+                    checkpoint.created_at,
+                    snapshot.manifest.created_at + timedelta(microseconds=1),
+                ),
+            )
+            self._verify_manifest(manifest)
+            self._publish_record(
+                manifest,
+                outcome=OutcomeClass.INCOMPLETE,
+                verify_links=False,
+            )
+            pointer = canonical_record_bytes(
+                cast(
+                    "JsonValue",
+                    {
+                        "manifest_id": manifest.manifest_id,
+                        "schema_version": SCHEMA_VERSION,
+                    },
+                )
+            )
+            self._replace_atomic(
+                self._safe_target("manifests/latest.json"),
+                pointer,
+            )
+            return True
+
+    def assert_no_unpublished_records(self) -> None:  # noqa: C901, PLR0912
+        """Fail closed when immutable records exist outside the latest manifest.
+
+        Episode records are the final bundle marker. Their complete reference
+        graph is verified before failing so a partial, foreign, or forked bundle
+        can never be mistaken for a resumable absence and executed again.
+        """
+        snapshot = self.load_latest_verified_snapshot()
+        visible_paths = {entry.relative_path for entry in snapshot.manifest.entries}
+        record_roots = ("episodes", "tool-events", "artifacts", "checkpoints")
+        extra_record_paths: list[Path] = []
+        try:
+            for root_name in record_roots:
+                root = self._config.root / root_name
+                if root.exists():
+                    extra_record_paths.extend(
+                        path
+                        for path in root.rglob("*.json")
+                        if path.relative_to(self._config.root).as_posix()
+                        not in visible_paths
+                    )
+            blob_root = self._config.root / "blobs"
+            extra_blob_paths = (
+                tuple(
+                    path
+                    for path in blob_root.rglob("*.blob")
+                    if path.relative_to(self._config.root).as_posix()
+                    not in visible_paths
+                )
+                if blob_root.exists()
+                else ()
+            )
+        except OSError as error:
+            raise self.normalize_os_error(error) from None
+        if not extra_record_paths and not extra_blob_paths:
+            return
+
+        orphan_artifacts: dict[str, ArtifactRecord] = {}
+        orphan_episodes: list[EpisodeRecord] = []
+        for path in sorted(extra_record_paths):
+            relative = path.relative_to(self._config.root).as_posix()
+            root_name = PurePosixPath(relative).parts[0]
+            raw = self._read_bytes(relative)
+            if root_name == "episodes":
+                episode = parse_episode_record(raw)
+                self._validate_policy(episode, outcome=episode.outcome)
+                self._verify_episode_references(episode)
+                orphan_episodes.append(episode)
+            elif root_name == "tool-events":
+                parse_tool_event_record(raw)
+            elif root_name == "artifacts":
+                artifact = parse_artifact_metadata_record(raw)
+                orphan_artifacts[artifact.record_id] = artifact
+            elif root_name == "checkpoints":
+                checkpoint = parse_checkpoint_record(raw)
+                self._verify_checkpoint(checkpoint)
+            else:  # pragma: no cover - roots above are closed
+                raise ArtifactError(ArtifactErrorCode.INVALID_CONTRACT)
+
+        for episode in orphan_episodes:
+            for record_id in episode.artifact_record_ids:
+                referenced_artifact = orphan_artifacts.get(record_id)
+                if referenced_artifact is None:
+                    referenced_artifact = parse_artifact_metadata_record(
+                        self._read_bytes(
+                            f"artifacts/{_run_segment(episode.run_id)}/{record_id}.json"
+                        )
+                    )
+                blob_path = (
+                    f"blobs/{referenced_artifact.content_sha256[:2]}/"
+                    f"{referenced_artifact.content_sha256}.blob"
+                )
+                blob = self._read_bytes(
+                    blob_path,
+                    max_bytes=MAX_ARTIFACT_BLOB_BYTES,
+                )
+                self._preflight_blob(referenced_artifact, blob)
+
+        for path in extra_blob_paths:
+            relative = path.relative_to(self._config.root).as_posix()
+            digest = require_hash(path.stem)
+            raw = self._read_bytes(relative, max_bytes=MAX_ARTIFACT_BLOB_BYTES)
+            if sha256_bytes(raw) != digest:
+                raise ArtifactError(ArtifactErrorCode.HASH_MISMATCH)
+        raise ArtifactError(ArtifactErrorCode.IMMUTABLE_CONFLICT)
 
     def write_manifest(
         self, manifest: ArtifactManifest, *, outcome: OutcomeClass

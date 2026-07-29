@@ -789,11 +789,13 @@ class BrowserEffectBoundary:
         runtime_policy: EffectivePolicy,
         action_policy: BrowserActionPolicy,
         request_action: BrowserAction,
+        revoked: threading.Event | None = None,
     ) -> None:
         """Capture immutable policies and the dispatched action."""
         self._runtime_policy = runtime_policy
         self._action_policy = action_policy
         self._request_action = request_action
+        self._revoked = revoked
         self._observed: list[BrowserEffectKind] = []
 
     @property
@@ -801,7 +803,12 @@ class BrowserEffectBoundary:
         """Return effects authorized so far in deterministic order."""
         return tuple(self._observed)
 
+    def _assert_active(self) -> None:
+        if self._revoked is not None and self._revoked.is_set():
+            raise BrowserAdapterError(BrowserErrorCode.BUDGET_EXHAUSTED)
+
     def _authorize_url(self, url: str, *, denial: BrowserErrorCode) -> None:
+        self._assert_active()
         decision = decide_navigation(self._runtime_policy, url)
         if isinstance(decision, DenyDecision):
             raise BrowserAdapterError(denial)
@@ -820,12 +827,14 @@ class BrowserEffectBoundary:
 
     def authorize_dialog(self) -> None:
         """Authorize exposing a tracked dialog without auto-accepting it."""
+        self._assert_active()
         if not self._action_policy.allow_dialogs:
             raise BrowserAdapterError(BrowserErrorCode.DIALOG_DENIED)
         self._observed.append(BrowserEffectKind.DIALOG)
 
     def authorize_download(self) -> None:
         """Authorize a controller-managed download before bytes are accepted."""
+        self._assert_active()
         if (
             not self._action_policy.allow_downloads
             or self._request_action is not BrowserAction.DOWNLOAD
@@ -924,19 +933,86 @@ class BrowserToolExecutor:
         self._budget_state = BudgetState()
         self._events: tuple[BrowserToolEvent, ...] = ()
         self._next_sequence = 1
+        self._revoked = threading.Event()
+        self._revocation_lock = threading.RLock()
+        self._revoked_state: BudgetState | None = None
+        self._revoked_events: tuple[BrowserToolEvent, ...] | None = None
+        self._pending_call: tuple[BrowserAction, str] | None = None
+        self._in_flight_call: tuple[BrowserAction, str] | None = None
+        self._evidence_lock = threading.Lock()
         self._lock = threading.RLock()
 
     @property
     def budget_state(self) -> BudgetState:
-        """Return immutable accounting state."""
-        with self._lock:
+        """Return immutable accounting, frozen permanently by revocation."""
+        with self._revocation_lock:
+            if self._revoked_state is not None:
+                return self._revoked_state
             return self._budget_state
 
     @property
     def events(self) -> tuple[BrowserToolEvent, ...]:
-        """Return immutable secret-safe trace events."""
-        with self._lock:
-            return self._events
+        """Return immutable evidence, frozen permanently by revocation."""
+        with self._revocation_lock:
+            if self._revoked_events is not None:
+                return self._revoked_events
+            with self._evidence_lock:
+                return self._events
+
+    def revoke(self, *, elapsed_seconds: float) -> BudgetState:
+        """Linearize revocation and finalize each admitted call exactly once."""
+        with self._revocation_lock:
+            self._revoked.set()
+            if self._revoked_state is None:
+                state = self._budget_state
+                if self._pending_call is not None:
+                    action, signature = self._pending_call
+                    state = state.record_tool_result(
+                        action_signature=signature,
+                        tool_error=True,
+                        action_failed=True,
+                    )
+                    self._event(
+                        kind=BrowserEventKind.POLICY_DENIED,
+                        action=action,
+                        signature=signature,
+                        detail_code=PolicyReasonCode.TIME_BUDGET_EXHAUSTED.value,
+                    )
+                if self._in_flight_call is not None:
+                    action, signature = self._in_flight_call
+                    state = state.record_tool_result(
+                        action_signature=signature,
+                        tool_error=True,
+                        action_failed=True,
+                    )
+                    self._event(
+                        kind=BrowserEventKind.DISPATCH_FAILED,
+                        action=action,
+                        signature=signature,
+                        detail_code=PolicyReasonCode.TIME_BUDGET_EXHAUSTED.value,
+                    )
+                self._pending_call = None
+                self._in_flight_call = None
+                self._revoked_state = state.with_elapsed(
+                    max(state.elapsed_seconds, elapsed_seconds)
+                )
+                with self._evidence_lock:
+                    self._revoked_events = self._events
+            return self._revoked_state
+
+    def _revoked_result(self) -> BrowserCallResult:
+        return BrowserCallResult(
+            BrowserToolError(
+                BrowserErrorCode.BUDGET_EXHAUSTED,
+                PolicyReasonCode.TIME_BUDGET_EXHAUSTED.value,
+            ),
+            (),
+            self.budget_state,
+        )
+
+    def _assert_not_revoked(self) -> None:
+        if self._revoked.is_set():
+            raise BrowserAdapterError(BrowserErrorCode.BUDGET_EXHAUSTED)
 
     def _event(
         self,
@@ -947,17 +1023,18 @@ class BrowserToolExecutor:
         detail_code: str,
         effects: tuple[BrowserEffectKind, ...] = (),
     ) -> BrowserToolEvent:
-        event = BrowserToolEvent(
-            sequence=self._next_sequence,
-            kind=kind,
-            action=action,
-            action_signature=signature,
-            detail_code=detail_code,
-            effects=effects,
-        )
-        self._next_sequence += 1
-        self._events = (*self._events, event)
-        return event
+        with self._evidence_lock:
+            event = BrowserToolEvent(
+                sequence=self._next_sequence,
+                kind=kind,
+                action=action,
+                action_signature=signature,
+                detail_code=detail_code,
+                effects=effects,
+            )
+            self._next_sequence += 1
+            self._events = (*self._events, event)
+            return event
 
     def _denied_result(
         self,
@@ -967,46 +1044,53 @@ class BrowserToolExecutor:
         signature: str,
         count_attempt: bool,
     ) -> BrowserCallResult:
-        if count_attempt:
-            self._budget_state = self._budget_state.record_tool_result(
-                action_signature=signature,
-                tool_error=True,
-                action_failed=True,
+        with self._revocation_lock:
+            if count_attempt:
+                self._budget_state = self._budget_state.record_tool_result(
+                    action_signature=signature,
+                    tool_error=True,
+                    action_failed=True,
+                )
+            event = self._event(
+                kind=BrowserEventKind.POLICY_DENIED,
+                action=action,
+                signature=signature,
+                detail_code=error.detail_code,
             )
-        event = self._event(
-            kind=BrowserEventKind.POLICY_DENIED,
-            action=action,
-            signature=signature,
-            detail_code=error.detail_code,
-        )
-        return BrowserCallResult(error, (event,), self._budget_state)
+            return BrowserCallResult(error, (event,), self._budget_state)
 
-    def invoke(
+    def invoke(  # noqa: PLR0911 -- every linearized terminal path returns evidence
         self,
         request: BrowserRequest,
         *,
         current_url: str | None,
         elapsed_seconds: float,
     ) -> BrowserCallResult:
-        """Invoke one action with pre-dispatch and runtime-effect enforcement."""
+        """Invoke one action with all admission/accounting linearized with revoke."""
+        if self._revoked.is_set():
+            return self._revoked_result()
         with self._lock:
             action = browser_action(request)
             signature = action_signature(request)
-            self._budget_state = self._budget_state.with_elapsed(elapsed_seconds)
-            budget_decision = decide_budget(
-                self._runtime_policy.budgets,
-                self._budget_state,
-            )
-            if isinstance(budget_decision, DenyDecision):
-                return self._denied_result(
-                    error=BrowserToolError(
-                        BrowserErrorCode.BUDGET_EXHAUSTED,
-                        budget_decision.reason_code.value,
-                    ),
-                    action=action,
-                    signature=signature,
-                    count_attempt=False,
+            with self._revocation_lock:
+                if self._revoked.is_set():
+                    return self._revoked_result()
+                self._budget_state = self._budget_state.with_elapsed(elapsed_seconds)
+                budget_decision = decide_budget(
+                    self._runtime_policy.budgets,
+                    self._budget_state,
                 )
+                if isinstance(budget_decision, DenyDecision):
+                    return self._denied_result(
+                        error=BrowserToolError(
+                            BrowserErrorCode.BUDGET_EXHAUSTED,
+                            budget_decision.reason_code.value,
+                        ),
+                        action=action,
+                        signature=signature,
+                        count_attempt=False,
+                    )
+                self._pending_call = (action, signature)
             preflight = preflight_browser_request(
                 runtime_policy=self._runtime_policy,
                 action_policy=self._action_policy,
@@ -1014,63 +1098,86 @@ class BrowserToolExecutor:
                 current_url=current_url,
             )
             if isinstance(preflight, BrowserDispatchDenied):
-                return self._denied_result(
-                    error=preflight.error,
+                with self._revocation_lock:
+                    if self._revoked.is_set():
+                        return self._revoked_result()
+                    self._pending_call = None
+                    return self._denied_result(
+                        error=preflight.error,
+                        action=action,
+                        signature=signature,
+                        count_attempt=True,
+                    )
+            with self._revocation_lock:
+                if self._revoked.is_set():
+                    return self._revoked_result()
+                started = self._event(
+                    kind=BrowserEventKind.DISPATCH_STARTED,
                     action=action,
                     signature=signature,
-                    count_attempt=True,
+                    detail_code=preflight.reason_code,
                 )
-            started = self._event(
-                kind=BrowserEventKind.DISPATCH_STARTED,
-                action=action,
-                signature=signature,
-                detail_code=preflight.reason_code,
-            )
+                self._pending_call = None
+                self._in_flight_call = (action, signature)
             boundary = BrowserEffectBoundary(
                 runtime_policy=self._runtime_policy,
                 action_policy=self._action_policy,
                 request_action=action,
+                revoked=self._revoked,
             )
             try:
+                self._assert_not_revoked()
                 result = self._adapter.dispatch(request, boundary)
                 _validate_result_kind(request, result)
                 boundary.validate_result_url(result.url)
             except Exception as error:  # noqa: BLE001
                 normalized = normalize_adapter_exception(error)
+                with self._revocation_lock:
+                    if self._revoked_state is not None:
+                        return BrowserCallResult(
+                            normalized,
+                            (started,),
+                            self._revoked_state,
+                        )
+                    self._budget_state = self._budget_state.record_tool_result(
+                        action_signature=signature,
+                        tool_error=True,
+                        action_failed=True,
+                    )
+                    self._in_flight_call = None
+                    failed = self._event(
+                        kind=BrowserEventKind.DISPATCH_FAILED,
+                        action=action,
+                        signature=signature,
+                        detail_code=normalized.detail_code,
+                        effects=boundary.observed_effects,
+                    )
+                    return BrowserCallResult(
+                        normalized,
+                        (started, failed),
+                        self._budget_state,
+                    )
+            with self._revocation_lock:
+                if self._revoked_state is not None:
+                    return self._revoked_result()
                 self._budget_state = self._budget_state.record_tool_result(
                     action_signature=signature,
-                    tool_error=True,
-                    action_failed=True,
+                    tool_error=False,
+                    action_failed=False,
                 )
-                failed = self._event(
-                    kind=BrowserEventKind.DISPATCH_FAILED,
+                self._in_flight_call = None
+                succeeded = self._event(
+                    kind=BrowserEventKind.DISPATCH_SUCCEEDED,
                     action=action,
                     signature=signature,
-                    detail_code=normalized.detail_code,
+                    detail_code=result.kind.value,
                     effects=boundary.observed_effects,
                 )
                 return BrowserCallResult(
-                    normalized,
-                    (started, failed),
+                    result,
+                    (started, succeeded),
                     self._budget_state,
                 )
-            self._budget_state = self._budget_state.record_tool_result(
-                action_signature=signature,
-                tool_error=False,
-                action_failed=False,
-            )
-            succeeded = self._event(
-                kind=BrowserEventKind.DISPATCH_SUCCEEDED,
-                action=action,
-                signature=signature,
-                detail_code=result.kind.value,
-                effects=boundary.observed_effects,
-            )
-            return BrowserCallResult(
-                result,
-                (started, succeeded),
-                self._budget_state,
-            )
 
 
 __all__ = [

@@ -29,6 +29,14 @@ Denied effects are therefore not recorded as completed side effects. A final
 result URL receives a second origin check even when an adapter reports no
 redirect.
 
+Before privileged oracle observation, the runner revokes the episode browser
+controller. Revocation closes admission and the browser context, freezes the
+linearized budget/event prefix, and waits for or aborts every admitted provider
+effect. Late provider completion cannot append events, mutate the preserved
+simulator state, or affect a later episode. Failure to prove this quiescent state
+is persisted as `QUIESCENCE_FAILED` and poisons suite resume before new work.
+Runtime-specific stable failure codes remain evidence; the runner-owned code is
+reserved for its synthetic fallback.
 Element references contain only opaque page, snapshot, and element identifiers.
 They are valid for one snapshot. Drivers normalize an old or foreign reference
 to `browser.stale_reference`; provider exception text never reaches the runner.
