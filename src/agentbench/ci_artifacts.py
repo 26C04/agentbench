@@ -410,8 +410,6 @@ def write_exclusive_file(
     if descriptor is None or temporary is None or temporary_identity is None:
         raise CiArtifactError
 
-    published_identity: FileIdentity | None = None
-    succeeded = False
     try:
         try:
             _write_all(descriptor, content)
@@ -436,9 +434,8 @@ def write_exclusive_file(
         except TypeError:
             os.link(temporary, canonical)
         published = _lstat(canonical)
-        published_identity = _identity(published)
         if (
-            published_identity != temporary_identity
+            _identity(published) != temporary_identity
             or _is_reparse(published)
             or not stat.S_ISREG(published.st_mode)
             or _identity(_lstat(parent)) != parent_identity
@@ -450,7 +447,6 @@ def write_exclusive_file(
             content
         ).hexdigest() or evidence.size_bytes != len(content):
             raise CiArtifactError
-        succeeded = True
         return evidence
     except FileExistsError:
         raise
@@ -458,18 +454,6 @@ def write_exclusive_file(
         raise CiArtifactError from None
     finally:
         _owned_unlink(temporary, temporary_identity)
-        if not succeeded and published_identity == temporary_identity:
-            try:
-                current_parent = _identity(_lstat(parent))
-                current_target = _identity(_lstat(canonical))
-            except CiArtifactError:
-                pass
-            else:
-                if (
-                    current_parent == parent_identity
-                    and current_target == published_identity
-                ):
-                    _owned_unlink(canonical, published_identity)
 
 
 def unlink_verified_regular_file(path: Path, *, max_bytes: int) -> None:

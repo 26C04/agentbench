@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -154,6 +155,14 @@ def test_failed_post_publish_verification_does_not_delete_replaced_file(
     target = tmp_path / "artifact.bin"
     unrelated = b"unrelated replacement"
 
+    original_identity = artifacts._identity
+
+    def reused_regular_identity(info: os.stat_result) -> tuple[int, int, int, int]:
+        identity = original_identity(info)
+        if stat.S_ISREG(info.st_mode):
+            return (identity[0], 1, identity[2], identity[3])
+        return identity
+
     def replace_then_fail(_path: Path, *, max_bytes: int) -> object:
         del max_bytes
         target.unlink()
@@ -161,9 +170,34 @@ def test_failed_post_publish_verification_does_not_delete_replaced_file(
         raise CiArtifactError
 
     monkeypatch.setattr(artifacts, "hash_bounded_file", replace_then_fail)
+    monkeypatch.setattr(artifacts, "_identity", reused_regular_identity)
 
     with pytest.raises(CiArtifactError):
         write_exclusive_file(target, b"ours", max_bytes=1024)
 
     assert target.read_bytes() == unrelated
+    assert not tuple(tmp_path.glob(".agentbench-ci-*.tmp"))
+
+
+def test_failed_post_publish_verification_retains_owned_target(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An uncertain post-publish failure leaves no destructive cleanup race."""
+    target = tmp_path / "artifact.bin"
+    content = b"sanitized evidence"
+
+    def fail_verification(_path: Path, *, max_bytes: int) -> object:
+        del max_bytes
+        raise CiArtifactError
+
+    monkeypatch.setattr(artifacts, "hash_bounded_file", fail_verification)
+
+    with pytest.raises(CiArtifactError):
+        write_exclusive_file(target, content, max_bytes=1024)
+
+    assert target.read_bytes() == content
+    with pytest.raises(FileExistsError):
+        write_exclusive_file(target, b"replacement", max_bytes=1024)
+    assert target.read_bytes() == content
     assert not tuple(tmp_path.glob(".agentbench-ci-*.tmp"))
